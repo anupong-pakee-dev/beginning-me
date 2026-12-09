@@ -1,6 +1,6 @@
 # ระบบงบประมาณส่วนตัว (Personal Budget)
 
-สร้างตาม [budget-app-design.md](budget-app-design.md) — `เงินคงเหลือ = รายรับรวม − รายจ่ายรวม`, ไทย/อังกฤษ, ปี พ.ศ./ค.ศ. ตามภาษา
+สร้างตาม [budget-app-design.md](design/budget-app-design.md) — `เงินคงเหลือ = รายรับรวม − รายจ่ายรวม`, ไทย/อังกฤษ, ปี พ.ศ./ค.ศ. ตามภาษา
 
 ## เริ่มใช้งาน (development)
 
