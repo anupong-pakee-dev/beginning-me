@@ -59,22 +59,67 @@ export function Field({
   label,
   error,
   hint,
+  hintOk,
+  labelAside,
+  revealable,
   ref,
   ...input
-}: { label: string; error?: string; hint?: string; ref?: Ref<HTMLInputElement> } & InputHTMLAttributes<HTMLInputElement>) {
+}: {
+  label: string;
+  error?: string;
+  hint?: string;
+  /** Show the hint as a check: green with a tick when true, neutral when false. */
+  hintOk?: boolean;
+  /** Shown at the end of the label row, e.g. a "Forgot password?" link. */
+  labelAside?: ReactNode;
+  /** Password inputs: adds a show/hide button. */
+  revealable?: boolean;
+  ref?: Ref<HTMLInputElement>;
+} & InputHTMLAttributes<HTMLInputElement>) {
+  const { t } = useTranslation();
+  const [shown, setShown] = useState(false);
   const id = input.id ?? input.name;
+  const field = (
+    <input
+      ref={ref}
+      id={id}
+      aria-invalid={!!error}
+      aria-describedby={error ? `${id}-err` : hint ? `${id}-hint` : undefined}
+      {...input}
+      type={revealable && shown ? 'text' : input.type}
+    />
+  );
   return (
     <div className="field">
-      <label htmlFor={id}>{label}</label>
-      <input
-        ref={ref}
-        id={id}
-        aria-invalid={!!error}
-        aria-describedby={error ? `${id}-err` : hint ? `${id}-hint` : undefined}
-        {...input}
-      />
+      {labelAside ? (
+        <div className="field-label-row">
+          <label htmlFor={id}>{label}</label>
+          {labelAside}
+        </div>
+      ) : (
+        <label htmlFor={id}>{label}</label>
+      )}
+      {revealable ? (
+        <div className="input-reveal">
+          {field}
+          <button type="button" className="reveal-btn" aria-pressed={shown} aria-label={shown ? t('auth.hidePassword') : t('auth.showPassword')} onClick={() => setShown(!shown)}>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" />
+              <circle cx="12" cy="12" r="3" />
+              {shown && <path d="M3 3l18 18" />}
+            </svg>
+          </button>
+        </div>
+      ) : (
+        field
+      )}
       {hint && !error && (
-        <small id={`${id}-hint`} className="hint">
+        <small id={`${id}-hint`} className={hintOk === undefined ? 'hint' : hintOk ? 'hint check check-ok' : 'hint check'}>
+          {hintOk !== undefined && (
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              {hintOk ? <path d="M20 6 9 17l-5-5" /> : <circle cx="12" cy="12" r="4" />}
+            </svg>
+          )}
           {hint}
         </small>
       )}

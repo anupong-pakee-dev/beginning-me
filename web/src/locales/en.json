@@ -35,13 +35,20 @@
       "submit": "Sign in",
       "noAccount": "No account yet?",
       "toRegister": "Sign up",
-      "forgot": "Forgot password?"
+      "forgot": "Forgot password?",
+      "welcome": "Welcome back",
+      "subtitle": "Sign in to see your income and spending"
     },
     "register": {
       "title": "Sign up",
       "submit": "Create account",
       "haveAccount": "Already have an account?",
-      "toLogin": "Sign in"
+      "toLogin": "Sign in",
+      "subtitle": "Start tracking your money and grow your first sakura tree",
+      "confirm": "Confirm password",
+      "match": "Passwords match",
+      "mustMatch": "Type the same password again",
+      "verifyNote": "We'll send a verification link to this email so you can recover your password later."
     },
     "forgot": {
       "title": "Forgot password",
@@ -62,7 +69,12 @@
       "verifying": "Verifying your email…",
       "success": "Your email is verified.",
       "continue": "Continue"
-    }
+    },
+    "tagline": "The more you save,\nthe more your sakura blooms",
+    "taglineSub": "Log income and spending each day and watch this month's tree grow with your savings.",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "features": "What you can do in the app"
   },
   "banner": {
     "unverified": "Your email isn't verified yet — you can't reset a forgotten password until it is.",
@@ -277,5 +289,67 @@
     "perMonthTotal": "To save per month",
     "perMonthNote": "All goals with a target month",
     "perMonthNone": "Set a month on a goal to work this out"
+  },
+  "footer": {
+    "rights": "All rights reserved",
+    "label": "Footer links",
+    "privacy": "Privacy policy",
+    "contact": "Contact",
+    "bgCredit": "Background image:"
+  },
+  "privacy": {
+    "title": "Privacy policy",
+    "updated": "Last updated {{date}}",
+    "back": "Back to settings",
+    "backLogin": "Back to sign in",
+    "intro": "Personal Budget is developed by {{owner}}. This page explains what the app stores, why, and how you can manage your own data.",
+    "sections": [
+      {
+        "title": "What we store",
+        "items": [
+          "Your email, used as your account name for signing in",
+          "Your password, stored only as an argon2id hash that cannot be turned back into the password",
+          "Your income and expense entries: name, amount and date",
+          "Your savings goals and deposits",
+          "Your chosen language",
+          "Sign-in records: when you signed in and your browser or device type"
+        ]
+      },
+      {
+        "title": "How we use it",
+        "items": [
+          "To show summaries, charts and the sakura tree from your own entries",
+          "To send email verification and password-reset links when you ask for them",
+          "To prevent abuse, for example by limiting repeated sign-in attempts",
+          "The app has no ads and uses no third-party tracking or analytics"
+        ]
+      },
+      {
+        "title": "Cookies and local storage",
+        "items": [
+          "A session cookie keeps you signed in; it ends when you sign out or it expires",
+          "A cross-site request forgery (CSRF) cookie protects your requests",
+          "Your theme choice (morning / dark / follow the clock) is stored only in your browser"
+        ]
+      },
+      {
+        "title": "Sharing",
+        "items": [
+          "Verification and password-reset emails may be sent through an email delivery provider, which receives only your address and that email",
+          "Your financial data is not shared with anyone else"
+        ]
+      },
+      {
+        "title": "Your choices",
+        "items": [
+          "View, edit and delete your entries and savings yourself in the app",
+          "Change your password in Settings",
+          "Ask the developer to delete your account and all its data"
+        ]
+      }
+    ],
+    "contactTitle": "Contact",
+    "contactText": "For questions or to delete your account, contact",
+    "contactNone": "For questions or to delete your account, contact the developer, {{owner}}."
   }
 }

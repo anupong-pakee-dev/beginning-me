@@ -5,6 +5,7 @@ import { useAuth } from '../auth';
 import { api } from '../lib/api';
 import { LanguageSwitcher, useErrorText } from './common';
 import { Icon, type IconName } from './Icon';
+import { SiteFooter } from './SiteFooter';
 
 const NAV: { to: string; key: string; icon: IconName; end?: boolean }[] = [
   { to: '/', key: 'nav.dashboard', icon: 'home', end: true },
@@ -106,6 +107,7 @@ export function Layout() {
         <main className="container">
           <Outlet />
         </main>
+        <SiteFooter />
       </div>
 
       <nav aria-label={t('nav.main')} className="tabbar">

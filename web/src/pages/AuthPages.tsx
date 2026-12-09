@@ -3,21 +3,61 @@ import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../auth';
 import { Alert, Field, LanguageSwitcher, useErrorText, useSubmit } from '../components/common';
+import sakuraFuji from '../assets/sakura-fuji.jpg';
+import { Icon } from '../components/Icon';
+import { PetalRain } from '../components/PetalRain';
+import { SiteFooter } from '../components/SiteFooter';
 import { useLocale } from '../i18n';
 import { api, ApiError } from '../lib/api';
 
-function AuthShell({ title, children }: { title: string; children: ReactNode }) {
+function AuthShell({ title, subtitle, children, seed }: { title: string; subtitle?: string; children: ReactNode; seed?: number }) {
   const { t } = useTranslation();
   return (
-    <div className="auth-page">
-      <header className="auth-top">
-        <span className="brand">฿ {t('app.title')}</span>
-        <LanguageSwitcher />
-      </header>
-      <main className="card auth-card">
-        <h1>{title}</h1>
-        {children}
-      </main>
+    <div className="auth-page" style={{ backgroundImage: `url(${sakuraFuji})` }}>
+      <div className="auth-tint" aria-hidden="true" />
+      {/* layer 0: the page and its form */}
+      <div className="auth-layout">
+        <header className="auth-top">
+          <span className="brand auth-chip">
+            <span className="brand-mark" aria-hidden="true">
+              ฿
+            </span>
+            {t('app.title')}
+          </span>
+          <LanguageSwitcher />
+        </header>
+        <div className="auth-body">
+          <div className="auth-tagline auth-chip">
+            <p className="auth-tagline-head">{t('auth.tagline')}</p>
+            <p className="auth-tagline-sub">{t('auth.taglineSub')}</p>
+            <ul className="auth-features" aria-label={t('auth.features')}>
+              <li>
+                <Icon name="chart" size={16} />
+                {t('nav.charts')}
+              </li>
+              <li>
+                <Icon name="savings" size={16} />
+                {t('nav.savings')}
+              </li>
+              <li>
+                <Icon name="sakura" size={16} />
+                {t('nav.sakura')}
+              </li>
+            </ul>
+          </div>
+          <main className="auth-card">
+            <span className="auth-emblem" aria-hidden="true">
+              <Icon name="sakura" size={22} />
+            </span>
+            <h1>{title}</h1>
+            {subtitle && <p className="auth-sub">{subtitle}</p>}
+            {children}
+          </main>
+        </div>
+        <SiteFooter variant="auth" />
+      </div>
+      {/* layer 1: petals fall in front of everything, including the form */}
+      <PetalRain seed={seed} />
     </div>
   );
 }
@@ -45,18 +85,26 @@ export function LoginPage() {
   });
 
   return (
-    <AuthShell title={t('auth.login.title')}>
+    <AuthShell title={t('auth.login.welcome')} subtitle={t('auth.login.subtitle')}>
       <form onSubmit={onSubmit} noValidate>
         <FormError err={err} fields={['email', 'password']} />
-        <Field label={t('auth.email')} name="email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} error={field(err, 'email')} />
-        <Field label={t('auth.password')} name="password" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} error={field(err, 'password')} />
+        <Field label={t('auth.email')} name="email" type="email" autoComplete="email" placeholder="you@example.com" required value={email} onChange={(e) => setEmail(e.target.value)} error={field(err, 'email')} />
+        <Field
+          label={t('auth.password')}
+          name="password"
+          type="password"
+          autoComplete="current-password"
+          required
+          revealable
+          labelAside={<Link to="/forgot-password">{t('auth.login.forgot')}</Link>}
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          error={field(err, 'password')}
+        />
         <button className="btn btn-primary btn-block" disabled={pending}>
           {t('auth.login.submit')}
         </button>
       </form>
-      <p className="auth-links">
-        <Link to="/forgot-password">{t('auth.login.forgot')}</Link>
-      </p>
       <p className="auth-links">
         {t('auth.login.noAccount')} <Link to="/register">{t('auth.login.toRegister')}</Link>
       </p>
@@ -72,21 +120,57 @@ export function RegisterPage() {
   const { field } = useErrorText();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [confirm, setConfirm] = useState('');
+  const [mismatch, setMismatch] = useState(false);
   const { pending, err, onSubmit } = useSubmit(async () => {
+    if (password !== confirm) {
+      setMismatch(true);
+      return;
+    }
+    setMismatch(false);
     const { user } = await api.register({ email, password, locale });
     setUser(user);
     nav('/');
   });
 
   return (
-    <AuthShell title={t('auth.register.title')}>
+    <AuthShell title={t('auth.register.title')} subtitle={t('auth.register.subtitle')} seed={37}>
       <form onSubmit={onSubmit} noValidate>
         <FormError err={err} fields={['email', 'password']} />
-        <Field label={t('auth.email')} name="email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} error={field(err, 'email')} />
-        <Field label={t('auth.password')} name="password" type="password" autoComplete="new-password" required minLength={8} hint={t('auth.passwordHint')} value={password} onChange={(e) => setPassword(e.target.value)} error={field(err, 'password')} />
+        <Field label={t('auth.email')} name="email" type="email" autoComplete="email" placeholder="you@example.com" required value={email} onChange={(e) => setEmail(e.target.value)} error={field(err, 'email')} />
+        <Field
+          label={t('auth.password')}
+          name="password"
+          type="password"
+          autoComplete="new-password"
+          required
+          minLength={8}
+          revealable
+          hint={t('auth.passwordHint')}
+          hintOk={password.length >= 8}
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          error={field(err, 'password')}
+        />
+        <Field
+          label={t('auth.register.confirm')}
+          name="confirmPassword"
+          type="password"
+          autoComplete="new-password"
+          required
+          hint={t(confirm && confirm === password ? 'auth.register.match' : 'auth.register.mustMatch')}
+          hintOk={confirm.length > 0 && confirm === password}
+          value={confirm}
+          onChange={(e) => {
+            setConfirm(e.target.value);
+            setMismatch(false);
+          }}
+          error={mismatch ? t('settings.mismatch') : undefined}
+        />
         <button className="btn btn-primary btn-block" disabled={pending}>
           {t('auth.register.submit')}
         </button>
+        <p className="auth-note">{t('auth.register.verifyNote')}</p>
       </form>
       <p className="auth-links">
         {t('auth.register.haveAccount')} <Link to="/login">{t('auth.register.toLogin')}</Link>

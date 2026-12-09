@@ -5,6 +5,7 @@ import { AuthProvider, useAuth } from './auth';
 import { Layout } from './components/Layout';
 import { Dashboard } from './pages/Dashboard';
 import { ForgotPasswordPage, LoginPage, RegisterPage, ResetPasswordPage, VerifyEmailPage } from './pages/AuthPages';
+import { Privacy } from './pages/Privacy';
 import { Sakura } from './pages/Sakura';
 import { Savings } from './pages/Savings';
 import { Settings } from './pages/Settings';
@@ -39,6 +40,7 @@ export default function App() {
           <Route path="/forgot-password" element={<GuestOnly><ForgotPasswordPage /></GuestOnly>} />
           <Route path="/reset-password" element={<ResetPasswordPage />} />
           <Route path="/verify-email" element={<VerifyEmailPage />} />
+          <Route path="/privacy" element={<Privacy />} />
           <Route element={<RequireAuth><Layout /></RequireAuth>}>
             <Route index element={<Dashboard />} />
             <Route path="/charts" element={<Suspense fallback={<Loading />}><Charts /></Suspense>} />
