@@ -1,4 +1,5 @@
 import type { Locale } from './format';
+import type { MonthlyPlan } from './savings';
 
 export interface User {
   id: string;
@@ -25,6 +26,32 @@ export interface MonthSummary {
   income: number;
   expense: number;
   balance: number;
+}
+
+export interface SavingsGoal {
+  id: string;
+  name: string;
+  targetAmount: number;
+  /** 'YYYY-MM' (CE) the user wants to reach the goal by, or null. */
+  targetMonth: string | null;
+  saved: number;
+  /** saved ÷ target; above 1 once the goal is passed. */
+  progress: number;
+  /** Per-month amount; only with a target month and while the goal is not reached. */
+  plan: MonthlyPlan | null;
+}
+
+export interface SavingsDeposit {
+  id: string;
+  goalId: string;
+  amount: number;
+  occurredOn: string;
+}
+
+export interface SavingsOverview {
+  goals: SavingsGoal[];
+  /** perMonth: sum of every on-track goal's monthly amount. */
+  totals: { target: number; saved: number; progress: number; perMonth: number };
 }
 
 export interface FieldError {
@@ -112,4 +139,17 @@ export const api = {
   // reports
   summary: (month: string) => request<MonthSummary>('GET', `/reports/summary?month=${month}`),
   monthly: (months: 6 | 12) => request<{ months: MonthSummary[] }>('GET', `/reports/monthly?months=${months}`),
+  // savings
+  savingsGoals: () => request<SavingsOverview>('GET', '/savings/goals'),
+  createGoal: (b: { name: string; target_amount: number; target_month: string | null }) => request<{ goal: SavingsGoal }>('POST', '/savings/goals', b),
+  updateGoal: (id: string, b: Partial<{ name: string; target_amount: number; target_month: string | null }>) =>
+    request<{ goal: SavingsGoal }>('PATCH', `/savings/goals/${id}`, b),
+  deleteGoal: (id: string) => request<{ ok: true }>('DELETE', `/savings/goals/${id}`),
+  deposits: (goalId: string) =>
+    request<{ goal: SavingsGoal; deposits: SavingsDeposit[] }>('GET', `/savings/goals/${goalId}/deposits`),
+  createDeposit: (goalId: string, b: { amount: number; occurred_on: string }) =>
+    request<{ deposit: SavingsDeposit; goal: SavingsGoal }>('POST', `/savings/goals/${goalId}/deposits`, b),
+  updateDeposit: (id: string, b: Partial<{ amount: number; occurred_on: string }>) =>
+    request<{ deposit: SavingsDeposit; goal: SavingsGoal }>('PATCH', `/savings/deposits/${id}`, b),
+  deleteDeposit: (id: string) => request<{ ok: true }>('DELETE', `/savings/deposits/${id}`),
 };

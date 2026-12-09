@@ -1,0 +1,121 @@
+import { AppError } from '../../shared/errors.js';
+import type { EventBus } from '../../shared/events.js';
+import { currentMonth, todayInBangkok, type Clock } from '../../shared/time.js';
+import type { SavingsDeposit, SavingsGoal, SavingsRepo } from './repo.js';
+
+export interface MonthlyPlan {
+  /** Months left to save, counting the current month; 0 once the target month has passed. */
+  monthsLeft: number;
+  /** Satang to put away each remaining month (rounded up); the whole remainder when overdue. */
+  perMonth: number;
+  overdue: boolean;
+}
+
+export interface GoalView extends SavingsGoal {
+  /** saved ÷ target; may exceed 1 once the goal is passed. */
+  progress: number;
+  /** Only when the goal has a target month and is not yet reached. */
+  plan: MonthlyPlan | null;
+}
+
+const monthIndex = (m: string) => {
+  const [y, mm] = m.split('-').map(Number);
+  return y * 12 + (mm - 1);
+};
+
+/**
+ * How much to save per month: what is still missing ÷ months left, where the current
+ * month counts (saving in December toward a June goal = 7 months: Dec … Jun).
+ */
+export function monthlyPlan(saved: number, target: number, targetMonth: string | null, nowMonth: string): MonthlyPlan | null {
+  const remaining = target - saved;
+  if (!targetMonth || remaining <= 0) return null;
+  const monthsLeft = monthIndex(targetMonth) - monthIndex(nowMonth) + 1;
+  if (monthsLeft <= 0) return { monthsLeft: 0, perMonth: remaining, overdue: true };
+  return { monthsLeft, perMonth: Math.ceil(remaining / monthsLeft), overdue: false };
+}
+
+export interface GoalsOverview {
+  goals: GoalView[];
+  totals: { target: number; saved: number; progress: number; perMonth: number };
+}
+
+const progressOf = (saved: number, target: number) => (target > 0 ? Math.round((saved / target) * 10000) / 10000 : 0);
+
+/**
+ * Savings goals live apart from the ledger: nothing here touches `entries`, so the
+ * monthly balance (income − expense) is never affected by money put into a goal.
+ */
+export class SavingsService {
+  constructor(private d: { repo: SavingsRepo; events: EventBus; clock: Clock }) {}
+
+  private view = (g: SavingsGoal): GoalView => ({
+    ...g,
+    progress: progressOf(g.saved, g.targetAmount),
+    plan: monthlyPlan(g.saved, g.targetAmount, g.targetMonth, currentMonth(this.d.clock.now())),
+  });
+
+  async overview(userId: string): Promise<GoalsOverview> {
+    const goals = (await this.d.repo.forUser(userId).listGoals()).map(this.view);
+    const target = goals.reduce((s, g) => s + g.targetAmount, 0);
+    const saved = goals.reduce((s, g) => s + g.saved, 0);
+    // Sum of what every on-track goal asks for this month.
+    const perMonth = goals.reduce((s, g) => s + (g.plan && !g.plan.overdue ? g.plan.perMonth : 0), 0);
+    return { goals, totals: { target, saved, progress: progressOf(saved, target), perMonth } };
+  }
+
+  async createGoal(userId: string, input: { name: string; targetAmount: number; targetMonth?: string | null }): Promise<GoalView> {
+    return this.view(await this.d.repo.forUser(userId).createGoal(input));
+  }
+
+  async updateGoal(
+    userId: string,
+    id: string,
+    patch: { name?: string; targetAmount?: number; targetMonth?: string | null },
+  ): Promise<GoalView> {
+    const goal = await this.d.repo.forUser(userId).updateGoal(id, patch, this.d.clock.now());
+    if (!goal) throw new AppError('NOT_FOUND');
+    return this.view(goal);
+  }
+
+  async removeGoal(userId: string, id: string): Promise<void> {
+    if (!(await this.d.repo.forUser(userId).softDeleteGoal(id, this.d.clock.now()))) throw new AppError('NOT_FOUND');
+  }
+
+  async deposits(userId: string, goalId: string): Promise<{ goal: GoalView; deposits: SavingsDeposit[] }> {
+    const repo = this.d.repo.forUser(userId);
+    const goal = await repo.getGoal(goalId);
+    if (!goal) throw new AppError('NOT_FOUND');
+    return { goal: this.view(goal), deposits: await repo.listDeposits(goalId) };
+  }
+
+  async deposit(
+    userId: string,
+    goalId: string,
+    input: { amount: number; occurredOn?: string },
+  ): Promise<{ deposit: SavingsDeposit; goal: GoalView }> {
+    const repo = this.d.repo.forUser(userId);
+    const deposit = await repo.createDeposit(goalId, {
+      amount: input.amount,
+      occurredOn: input.occurredOn ?? todayInBangkok(this.d.clock.now()),
+    });
+    if (!deposit) throw new AppError('NOT_FOUND');
+    await this.d.events.emit('savings.deposited', { userId, goalId, depositId: deposit.id, amount: deposit.amount });
+    return { deposit, goal: this.view((await repo.getGoal(goalId))!) };
+  }
+
+  async updateDeposit(
+    userId: string,
+    id: string,
+    patch: { amount?: number; occurredOn?: string },
+  ): Promise<{ deposit: SavingsDeposit; goal: GoalView }> {
+    const repo = this.d.repo.forUser(userId);
+    const deposit = await repo.updateDeposit(id, patch, this.d.clock.now());
+    if (!deposit) throw new AppError('NOT_FOUND');
+    return { deposit, goal: this.view((await repo.getGoal(deposit.goalId))!) };
+  }
+
+  async removeDeposit(userId: string, id: string): Promise<void> {
+    if (!(await this.d.repo.forUser(userId).softDeleteDeposit(id, this.d.clock.now()))) throw new AppError('NOT_FOUND');
+  }
+}

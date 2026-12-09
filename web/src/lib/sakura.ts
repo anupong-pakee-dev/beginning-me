@@ -22,6 +22,20 @@ export function sakuraStage(income: number, expense: number): SakuraStage {
   return 'bare';
 }
 
+/** Savings tree: blooms with progress toward the target; full bloom once reached. */
+export type SavingsStage = 'empty' | 'budding' | 'blooming' | 'reached';
+
+export function savingsLevel(saved: number, target: number): number {
+  if (target <= 0) return 0;
+  return Math.max(0, Math.min(1, saved / target));
+}
+
+export function savingsStage(saved: number, target: number): SavingsStage {
+  if (target <= 0 || saved <= 0) return 'empty';
+  if (saved >= target) return 'reached';
+  return saved * 2 >= target ? 'blooming' : 'budding';
+}
+
 export interface FallingPetal { x: number; y: number; s: number; color: string; dur: number; delay: number }
 export interface FallenLeaf { x: number; y: number; r: number }
 

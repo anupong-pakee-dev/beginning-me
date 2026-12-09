@@ -8,6 +8,7 @@ export interface EventMap {
   'entry.created': { userId: string; entryId: string; type: string; amount: number; occurredOn: string };
   'entry.updated': { userId: string; entryId: string };
   'entry.deleted': { userId: string; entryId: string };
+  'savings.deposited': { userId: string; goalId: string; depositId: string; amount: number };
 }
 
 type Handler<K extends keyof EventMap> = (payload: EventMap[K]) => void | Promise<void>;

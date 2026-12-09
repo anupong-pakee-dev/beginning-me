@@ -68,4 +68,46 @@ export const migrations: Migration[] = [
       DROP TABLE IF EXISTS users;
     `,
   },
+  {
+    id: '002_savings',
+    up: `
+      CREATE TABLE savings_goals (
+        id            uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+        user_id       uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        name          text NOT NULL CHECK (char_length(name) BETWEEN 1 AND 100),
+        target_amount bigint NOT NULL CHECK (target_amount > 0 AND target_amount <= 99999999999),
+        created_at    timestamptz NOT NULL DEFAULT now(),
+        updated_at    timestamptz NOT NULL DEFAULT now(),
+        deleted_at    timestamptz
+      );
+      CREATE INDEX savings_goals_user_idx ON savings_goals (user_id);
+
+      CREATE TABLE savings_deposits (
+        id          uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+        goal_id     uuid NOT NULL REFERENCES savings_goals(id) ON DELETE CASCADE,
+        user_id     uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        amount      bigint NOT NULL CHECK (amount > 0 AND amount <= 99999999999),
+        occurred_on date NOT NULL DEFAULT ((now() AT TIME ZONE 'Asia/Bangkok')::date),
+        created_at  timestamptz NOT NULL DEFAULT now(),
+        updated_at  timestamptz NOT NULL DEFAULT now(),
+        deleted_at  timestamptz
+      );
+      CREATE INDEX savings_deposits_goal_idx ON savings_deposits (goal_id);
+      CREATE INDEX savings_deposits_user_occurred_idx ON savings_deposits (user_id, occurred_on);
+    `,
+    down: `
+      DROP TABLE IF EXISTS savings_deposits;
+      DROP TABLE IF EXISTS savings_goals;
+    `,
+  },
+  {
+    id: '003_savings_target_month',
+    up: `
+      -- Optional "reach the goal by" month, stored as the 1st of that month.
+      ALTER TABLE savings_goals ADD COLUMN target_month date CHECK (target_month IS NULL OR extract(day FROM target_month) = 1);
+    `,
+    down: `
+      ALTER TABLE savings_goals DROP COLUMN IF EXISTS target_month;
+    `,
+  },
 ];

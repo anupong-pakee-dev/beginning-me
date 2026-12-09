@@ -24,7 +24,7 @@ export const SESSION_COOKIE = 'sid';
 export const CSRF_COOKIE = 'csrf_token';
 export const CSRF_HEADER = 'x-csrf-token';
 
-/** Every ledger/reports/account handler starts here: no user, no data. */
+/** Every ledger/reports/savings/account handler starts here: no user, no data. */
 export function requireUser(req: FastifyRequest): { user: PublicUser; sessionId: string } {
   if (!req.user || !req.sessionId) throw new AppError('AUTH_UNAUTHENTICATED');
   return { user: req.user, sessionId: req.sessionId };

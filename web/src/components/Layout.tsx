@@ -9,6 +9,7 @@ import { Icon, type IconName } from './Icon';
 const NAV: { to: string; key: string; icon: IconName; end?: boolean }[] = [
   { to: '/', key: 'nav.dashboard', icon: 'home', end: true },
   { to: '/charts', key: 'nav.charts', icon: 'chart' },
+  { to: '/savings', key: 'nav.savings', icon: 'savings' },
   { to: '/sakura', key: 'nav.sakura', icon: 'sakura' },
   { to: '/settings', key: 'nav.settings', icon: 'settings' },
 ];

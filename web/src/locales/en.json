@@ -8,7 +8,8 @@
     "settings": "Settings",
     "logout": "Sign out",
     "main": "Main menu",
-    "sakura": "Sakura"
+    "sakura": "Sakura",
+    "savings": "Savings"
   },
   "lang": {
     "label": "Language",
@@ -196,6 +197,33 @@
       "bloom": "You still saved some. Trim a little spending and it will bloom fully.",
       "fall": "Spending is getting high and petals are starting to fall. See what you can cut.",
       "bare": "You spent more than you earned, so nearly every petal has fallen. Next month is a fresh start."
+    },
+    "treeKind": "Choose a tree",
+    "tree": {
+      "ledger": "Income & expenses",
+      "savings": "Savings"
+    },
+    "savings": {
+      "allGoals": "All goals together",
+      "pickGoal": "A tree for each goal",
+      "saved": "Saved",
+      "target": "Target",
+      "progress": "{{pct}}% of target",
+      "sceneLabel": "Savings tree for {{name}}: {{stage}}",
+      "noGoals": "No savings goals yet. Create your first one and this tree will bud as you save.",
+      "howItWorks": "This tree only counts your savings. The closer you get to the target, the more it blooms; reach the target for full bloom.",
+      "stage": {
+        "empty": "Waiting to bud",
+        "budding": "Budding",
+        "blooming": "Blooming",
+        "reached": "In full bloom · Goal reached"
+      },
+      "text": {
+        "empty": "Nothing saved toward this yet. Save once and the tree will start to bud.",
+        "budding": "You have started saving and the first flowers are out. Keep adding a little at a time.",
+        "blooming": "Past halfway, with more than half the tree in bloom. Almost there.",
+        "reached": "Target reached and the tree is in full bloom. Congratulations!"
+      }
     }
   },
   "theme": {
@@ -205,5 +233,49 @@
     "lightHint": "Light all day",
     "darkHint": "Easy on the eyes at night",
     "autoHint": "Light 06:00–18:00, dark after"
+  },
+  "savings": {
+    "title": "Savings",
+    "newGoal": "New goal",
+    "editGoal": "Edit goal",
+    "goalName": "Goal name",
+    "goalNamePlaceholder": "e.g. Japan trip, emergency fund",
+    "target": "Target amount (THB)",
+    "deposit": "Add savings",
+    "depositTo": "Add to “{{name}}”",
+    "editDeposit": "Edit saved amount",
+    "history": "History",
+    "historyOf": "Savings history: “{{name}}”",
+    "savedOf": "Saved {{saved}} of {{target}}",
+    "noDeposits": "Nothing saved toward this goal yet.",
+    "remaining": "{{amount}} to go",
+    "reached": "Goal reached",
+    "totalSaved": "Total saved",
+    "totalTarget": "Total target",
+    "ofTarget": "{{pct}}% of all targets",
+    "goalCount_one": "{{count}} goal",
+    "goalCount_other": "{{count}} goals",
+    "empty": "No savings goals yet. Give one a name and an amount, then start saving.",
+    "progressOf": "Progress of {{name}}",
+    "editGoalLabel": "Edit goal {{name}}",
+    "deleteGoalLabel": "Delete goal {{name}}",
+    "editDepositLabel": "Edit saving of {{amount}}",
+    "deleteDepositLabel": "Delete saving of {{amount}}",
+    "confirmDeleteGoal": "Delete the goal \"{{name}}\" and all of its savings history?",
+    "confirmDeleteDeposit": "Delete this saving of {{amount}}?",
+    "separateNote": "Savings are kept apart from income and expenses and never change your monthly balance.",
+    "seeTree": "See your savings tree",
+    "setMonth": "Set a month to reach it by (works out how much to save per month)",
+    "targetMonth": "Reach the goal by",
+    "planPerMonth": "Save {{amount}} a month",
+    "planMonths_one": "· {{count}} month left (by {{month}})",
+    "planMonths_other": "· {{count}} months left (by {{month}})",
+    "planOverdue": "Past {{month}}, {{amount}} still to go",
+    "planNeedTarget": "Enter a target amount to see how much to save per month.",
+    "planReached": "Goal already reached, nothing more to save.",
+    "planAllGoals": "All goals together: save {{amount}} a month",
+    "perMonthTotal": "To save per month",
+    "perMonthNote": "All goals with a target month",
+    "perMonthNone": "Set a month on a goal to work this out"
   }
 }

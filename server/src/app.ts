@@ -22,6 +22,9 @@ import { LedgerService } from './modules/ledger/service.js';
 import { ledgerRoutes } from './modules/ledger/routes.js';
 import { ReportsService } from './modules/reports/service.js';
 import { reportsRoutes } from './modules/reports/routes.js';
+import { SavingsRepo } from './modules/savings/repo.js';
+import { SavingsService } from './modules/savings/service.js';
+import { savingsRoutes } from './modules/savings/routes.js';
 
 export interface AppDeps {
   config: Config;
@@ -70,6 +73,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   const auth = new AuthService({ repo: new AuthRepo(db), email, events, clock, sessionTtlDays: config.sessionTtlDays });
   const ledger = new LedgerService({ repo: new LedgerRepo(db), events, clock });
   const reports = new ReportsService(ledger);
+  const savings = new SavingsService({ repo: new SavingsRepo(db), events, clock });
 
   events.on('entry.created', (e) => app.log.debug({ event: 'entry.created', entryId: e.entryId }, 'event'));
 
@@ -140,6 +144,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   await app.register(accountRoutes({ auth, limiter, flags }), { prefix: '/api/v1/account' });
   await app.register(ledgerRoutes({ ledger, clock }), { prefix: '/api/v1' });
   await app.register(reportsRoutes({ reports, clock }), { prefix: '/api/v1/reports' });
+  await app.register(savingsRoutes({ savings }), { prefix: '/api/v1/savings' });
 
   // ── built frontend (production) ───────────────────────
   const webDist = config.webDistDir;
