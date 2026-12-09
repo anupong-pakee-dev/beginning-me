@@ -4,6 +4,14 @@ import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth';
 import { api } from '../lib/api';
 import { LanguageSwitcher, useErrorText } from './common';
+import { Icon, type IconName } from './Icon';
+
+const NAV: { to: string; key: string; icon: IconName; end?: boolean }[] = [
+  { to: '/', key: 'nav.dashboard', icon: 'home', end: true },
+  { to: '/charts', key: 'nav.charts', icon: 'chart' },
+  { to: '/sakura', key: 'nav.sakura', icon: 'sakura' },
+  { to: '/settings', key: 'nav.settings', icon: 'settings' },
+];
 
 function VerifyBanner() {
   const { t } = useTranslation();
@@ -25,7 +33,7 @@ function VerifyBanner() {
 
   return (
     <div className="banner" role="status">
-      <span aria-hidden="true">⚠️</span>
+      <Icon name="warn" size={16} />
       <span>{msg ?? t('banner.unverified')}</span>
       {!msg && (
         <button type="button" className="btn btn-link" onClick={resend} disabled={busy}>
@@ -36,40 +44,72 @@ function VerifyBanner() {
   );
 }
 
+function Brand() {
+  const { t } = useTranslation();
+  return (
+    <span className="brand">
+      <span className="brand-mark" aria-hidden="true">฿</span>
+      {t('app.title')}
+    </span>
+  );
+}
+
 export function Layout() {
   const { t } = useTranslation();
   const { user, logout } = useAuth();
   const nav = useNavigate();
+  const links = (className: string, iconSize: number) =>
+    NAV.map((n) => (
+      <NavLink key={n.to} to={n.to} end={n.end} className={({ isActive }) => (isActive ? `${className} active` : className)}>
+        <Icon name={n.icon} size={iconSize} />
+        {t(n.key)}
+      </NavLink>
+    ));
 
   return (
     <div className="app">
-      <header className="topbar">
-        <span className="brand">฿ {t('app.title')}</span>
-        <nav aria-label={t('nav.main')} className="nav">
-          <NavLink to="/" end>
-            {t('nav.dashboard')}
-          </NavLink>
-          <NavLink to="/charts">{t('nav.charts')}</NavLink>
-          <NavLink to="/settings">{t('nav.settings')}</NavLink>
+      {/* Windows / wide screens: side menu */}
+      <aside className="sidebar">
+        <Brand />
+        <nav aria-label={t('nav.main')} className="side-nav">
+          {links('', 20)}
         </nav>
-        <div className="topbar-right">
-          <LanguageSwitcher />
-          <button
-            type="button"
-            className="btn btn-ghost btn-sm"
-            onClick={async () => {
-              await logout();
-              nav('/login');
-            }}
-          >
-            {t('nav.logout')}
-          </button>
+        <div className="sidebar-foot">
+          <div className="row">
+            <LanguageSwitcher />
+            <button
+              type="button"
+              className="btn btn-sm"
+              onClick={async () => {
+                await logout();
+                nav('/login');
+              }}
+            >
+              {t('nav.logout')}
+            </button>
+          </div>
         </div>
-      </header>
-      {user && !user.emailVerified && <VerifyBanner />}
-      <main className="container">
-        <Outlet />
-      </main>
+      </aside>
+
+      <div className="app-main">
+        {/* Phones: compact header; navigation lives in the bottom tab bar */}
+        <header className="mobile-top">
+          <Brand />
+          <LanguageSwitcher />
+        </header>
+        {user && !user.emailVerified && (
+          <div className="container" style={{ paddingBottom: 0 }}>
+            <VerifyBanner />
+          </div>
+        )}
+        <main className="container">
+          <Outlet />
+        </main>
+      </div>
+
+      <nav aria-label={t('nav.main')} className="tabbar">
+        {links('', 24)}
+      </nav>
     </div>
   );
 }

@@ -1,7 +1,22 @@
 {
-  "app": { "title": "Personal Budget" },
-  "nav": { "dashboard": "Dashboard", "charts": "Charts", "settings": "Settings", "logout": "Sign out", "main": "Main menu" },
-  "lang": { "label": "Language", "th": "ไทย", "en": "English" },
+  "app": {
+    "title": "Personal Budget"
+  },
+  "nav": {
+    "dashboard": "Dashboard",
+    "charts": "Charts",
+    "settings": "Settings",
+    "logout": "Sign out",
+    "main": "Main menu",
+    "sakura": "Sakura"
+  },
+  "lang": {
+    "label": "Language",
+    "th": "ไทย",
+    "en": "English",
+    "era_th": "BE",
+    "era_en": "CE"
+  },
   "common": {
     "loading": "Loading…",
     "retry": "Try again",
@@ -14,8 +29,19 @@
     "email": "Email",
     "password": "Password",
     "passwordHint": "At least 8 characters",
-    "login": { "title": "Sign in", "submit": "Sign in", "noAccount": "No account yet?", "toRegister": "Sign up", "forgot": "Forgot password?" },
-    "register": { "title": "Sign up", "submit": "Create account", "haveAccount": "Already have an account?", "toLogin": "Sign in" },
+    "login": {
+      "title": "Sign in",
+      "submit": "Sign in",
+      "noAccount": "No account yet?",
+      "toRegister": "Sign up",
+      "forgot": "Forgot password?"
+    },
+    "register": {
+      "title": "Sign up",
+      "submit": "Create account",
+      "haveAccount": "Already have an account?",
+      "toLogin": "Sign in"
+    },
     "forgot": {
       "title": "Forgot password",
       "intro": "Enter your verified email and we'll send you a link to set a new password.",
@@ -58,7 +84,15 @@
     "delete": "Delete",
     "confirmDelete": "Delete \"{{name}}\"?",
     "editLabel": "Edit {{name}}",
-    "deleteLabel": "Delete {{name}}"
+    "deleteLabel": "Delete {{name}}",
+    "count_one": "{{count}} entry",
+    "count_other": "{{count}} entries",
+    "kept": "{{pct}}% of income left",
+    "thisMonth": "Back to this month",
+    "monthNav": "Choose month",
+    "filter": "Entry type",
+    "all": "All",
+    "emptyAll": "No entries this month yet"
   },
   "entry": {
     "addTitle": "Add entry",
@@ -68,18 +102,32 @@
     "namePlaceholder": "e.g. Salary, Rent",
     "amount": "Amount (THB)",
     "amountPlaceholder": "e.g. 1500 or 1,500.50",
-    "date": "Date"
+    "date": "Date",
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "quickDate": "Quick date",
+    "quickAdd": "Quick add",
+    "quickAddHint": "Press Enter to save; the form clears for the next entry."
   },
-  "date": { "day": "Day", "month": "Month", "year": "Year" },
+  "date": {
+    "day": "Day",
+    "month": "Month",
+    "year": "Year"
+  },
   "charts": {
     "title": "Monthly income vs expenses",
     "range": "Range",
     "last6": "6 months",
     "last12": "12 months",
-    "tapHint": "Tap or hover a bar to see that month's numbers",
+    "tapHint": "Tap or hover a point on a line to see that month's numbers",
     "selected": "{{month}}",
     "table": "Data table",
-    "month": "Month"
+    "month": "Month",
+    "totalIncome": "Income, last {{n}} months",
+    "totalExpense": "Expenses, last {{n}} months",
+    "negativeMonths": "Months in the red",
+    "monthsCount_one": "{{count}} month",
+    "monthsCount_other": "{{count}} months"
   },
   "settings": {
     "title": "Settings",
@@ -91,7 +139,16 @@
     "currentPassword": "Current password",
     "newPassword": "New password",
     "passwordChanged": "Password changed. Other devices were signed out.",
-    "account": "Account"
+    "account": "Account",
+    "subtitle": "Account, appearance and security",
+    "memberSince": "Member since {{date}}",
+    "notVerifiedLong": "Your email isn't verified. Verify it so you can use \"Forgot password\".",
+    "appearance": "Language and display",
+    "theme": "Theme",
+    "confirmPassword": "Confirm new password",
+    "mismatch": "The new passwords don't match",
+    "savePassword": "Save new password",
+    "logoutHint": "Sign out on this device. Your data stays saved."
   },
   "error": {
     "VALIDATION_FAILED": "Some information is invalid. Please check and try again.",
@@ -119,5 +176,34 @@
     "FIELD_TYPE": "Type must be income or expense.",
     "FIELD_LOCALE": "Unsupported language.",
     "FIELD_INVALID": "Invalid value."
+  },
+  "sakura": {
+    "title": "My sakura tree",
+    "kept": "Saved {{pct}}%",
+    "history": "Your tree, last 6 months",
+    "howItWorks": "The more of your income you keep, the more the tree blooms: 35% or more is full bloom. When spending goes past income, the petals and leaves fall.",
+    "sceneLabel": "Sakura tree for {{month}}: {{stage}}",
+    "stage": {
+      "empty": "Waiting to bud",
+      "full": "Full bloom",
+      "bloom": "Blooming",
+      "fall": "Shedding",
+      "bare": "Bare"
+    },
+    "text": {
+      "empty": "No entries this month yet. Add income and expenses and the tree will start to bud.",
+      "full": "You kept a good share of your income, so the tree is in full bloom. Keep it up!",
+      "bloom": "You still saved some. Trim a little spending and it will bloom fully.",
+      "fall": "Spending is getting high and petals are starting to fall. See what you can cut.",
+      "bare": "You spent more than you earned, so nearly every petal has fallen. Next month is a fresh start."
+    }
+  },
+  "theme": {
+    "light": "Morning",
+    "dark": "Dark",
+    "auto": "Follow the clock",
+    "lightHint": "Light all day",
+    "darkHint": "Easy on the eyes at night",
+    "autoHint": "Light 06:00–18:00, dark after"
   }
 }

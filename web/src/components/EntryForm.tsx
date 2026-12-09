@@ -1,27 +1,30 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api, ApiError, type Entry, type EntryType } from '../lib/api';
-import { amountToInput, parseAmount } from '../lib/format';
+import { addDays, amountToInput, parseAmount, todayIso } from '../lib/format';
 import { Alert, Field, useErrorText } from './common';
 import { DateField } from './DateField';
+import { Icon } from './Icon';
 
-/** Short add/edit form in a modal dialog: type, name, amount, date. */
-export function EntryForm({
-  entry,
-  defaultDate,
-  defaultType = 'expense',
-  onClose,
-  onSaved,
-}: {
+interface Props {
   entry?: Entry;
   defaultDate: string;
   defaultType?: EntryType;
-  onClose(): void;
   onSaved(e: Entry): void;
-}) {
+}
+
+/** Type, name, amount, date. Shared by the modal / bottom sheet and the desktop quick-add panel. */
+function EntryFields({
+  entry,
+  defaultDate,
+  defaultType = 'expense',
+  onSaved,
+  onCancel,
+  idPrefix,
+  resetAfterSave,
+}: Props & { onCancel?(): void; idPrefix: string; resetAfterSave?: boolean }) {
   const { t } = useTranslation();
   const { error, field } = useErrorText();
-  const dialog = useRef<HTMLDialogElement>(null);
   const [type, setType] = useState<EntryType>(entry?.type ?? defaultType);
   const [name, setName] = useState(entry?.name ?? '');
   const [amount, setAmount] = useState(entry ? amountToInput(entry.amount) : '');
@@ -29,10 +32,12 @@ export function EntryForm({
   const [err, setErr] = useState<unknown>(null);
   const [amountErr, setAmountErr] = useState<string>();
   const [pending, setPending] = useState(false);
+  const nameRef = useRef<HTMLInputElement>(null);
 
+  // Follow the month being browsed until the user picks a date themselves.
   useEffect(() => {
-    dialog.current?.showModal();
-  }, []);
+    if (!entry) setDate(defaultDate);
+  }, [defaultDate, entry]);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -47,6 +52,11 @@ export function EntryForm({
     try {
       const body = { type, name: name.trim(), amount: satang, occurred_on: date };
       const res = entry ? await api.updateEntry(entry.id, body) : await api.createEntry(body);
+      if (resetAfterSave) {
+        setName('');
+        setAmount('');
+        nameRef.current?.focus();
+      }
       onSaved(res.entry);
     } catch (x) {
       setErr(x);
@@ -56,39 +66,86 @@ export function EntryForm({
   }
 
   const hasFieldErr = err instanceof ApiError && Object.keys(err.fields).length > 0;
+  const today = todayIso();
+  const yesterday = addDays(today, -1);
 
   return (
-    <dialog ref={dialog} className="modal" onClose={onClose} aria-labelledby="entry-form-title">
-      <form onSubmit={submit} noValidate>
-        <h2 id="entry-form-title">{entry ? t('entry.editTitle') : t('entry.addTitle')}</h2>
-        {!!err && !hasFieldErr && <Alert>{error(err)}</Alert>}
+    <form onSubmit={submit} noValidate>
+      {!!err && !hasFieldErr && <Alert>{error(err)}</Alert>}
 
-        <fieldset className="field">
-          <legend>{t('entry.type')}</legend>
-          <div className="segmented" role="radiogroup">
-            {(['income', 'expense'] as const).map((tp) => (
-              <label key={tp} className={`seg seg-${tp} ${type === tp ? 'active' : ''}`}>
-                <input type="radio" name="type" value={tp} checked={type === tp} onChange={() => setType(tp)} />
-                {tp === 'income' ? t('dashboard.income') : t('dashboard.expense')}
-              </label>
-            ))}
-          </div>
-        </fieldset>
+      <fieldset className="field">
+        <legend>{t('entry.type')}</legend>
+        <div className="type-toggle" role="radiogroup">
+          {(['income', 'expense'] as const).map((tp) => (
+            <label key={tp} className={`seg seg-${tp} ${type === tp ? 'active' : ''}`}>
+              <input type="radio" name={`${idPrefix}-type`} value={tp} checked={type === tp} onChange={() => setType(tp)} />
+              {tp === 'income' ? t('dashboard.income') : t('dashboard.expense')}
+            </label>
+          ))}
+        </div>
+      </fieldset>
 
-        <Field label={t('entry.name')} name="name" required maxLength={100} autoComplete="off" placeholder={t('entry.namePlaceholder')} value={name} onChange={(e) => setName(e.target.value)} error={field(err, 'name')} />
-        <Field label={t('entry.amount')} name="amount" required inputMode="decimal" autoComplete="off" placeholder={t('entry.amountPlaceholder')} value={amount} onChange={(e) => setAmount(e.target.value)} error={amountErr ?? field(err, 'amount')} />
-        <DateField id="occurred_on" value={date} onChange={setDate} />
-        {field(err, 'occurred_on') && <small className="field-error">{field(err, 'occurred_on')}</small>}
+      <Field id={`${idPrefix}-amount`} label={t('entry.amount')} name="amount" className="amount-input" required inputMode="decimal" autoComplete="off" placeholder="0.00" value={amount} onChange={(e) => setAmount(e.target.value)} error={amountErr ?? field(err, 'amount')} />
+      <Field id={`${idPrefix}-name`} ref={nameRef} label={t('entry.name')} name="name" required maxLength={100} autoComplete="off" placeholder={t('entry.namePlaceholder')} value={name} onChange={(e) => setName(e.target.value)} error={field(err, 'name')} />
 
-        <div className="modal-actions">
-          <button type="button" className="btn btn-ghost" onClick={() => dialog.current?.close()}>
+      <div className="date-chips" role="group" aria-label={t('entry.quickDate')}>
+        <button type="button" className={`chip ${date === today ? 'active' : ''}`} aria-pressed={date === today} onClick={() => setDate(today)}>
+          {t('entry.today')}
+        </button>
+        <button type="button" className={`chip ${date === yesterday ? 'active' : ''}`} aria-pressed={date === yesterday} onClick={() => setDate(yesterday)}>
+          {t('entry.yesterday')}
+        </button>
+      </div>
+      <DateField id={`${idPrefix}-date`} value={date} onChange={setDate} />
+      {field(err, 'occurred_on') && <small className="field-error">{field(err, 'occurred_on')}</small>}
+
+      <div className="modal-actions" style={onCancel ? undefined : { gridTemplateColumns: '1fr' }}>
+        {onCancel && (
+          <button type="button" className="btn btn-ghost" onClick={onCancel}>
             {t('common.cancel')}
           </button>
-          <button className="btn btn-primary" disabled={pending}>
-            {pending ? t('common.saving') : t('common.save')}
-          </button>
-        </div>
-      </form>
+        )}
+        <button className="btn btn-primary" disabled={pending}>
+          {pending ? t('common.saving') : t('common.save')}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+/** Add/edit in a modal dialog; on phones the CSS turns it into a bottom sheet. */
+export function EntryForm({ onClose, ...props }: Props & { onClose(): void }) {
+  const { t } = useTranslation();
+  const dialog = useRef<HTMLDialogElement>(null);
+
+  useEffect(() => {
+    dialog.current?.showModal();
+  }, []);
+
+  return (
+    <dialog ref={dialog} className="modal sheet" onClose={onClose} aria-labelledby="entry-form-title">
+      <div className="sheet-handle" aria-hidden="true" />
+      <div className="modal-head">
+        <h2 id="entry-form-title">{props.entry ? t('entry.editTitle') : t('entry.addTitle')}</h2>
+        <button type="button" className="btn icon-btn" aria-label={t('common.close')} onClick={() => dialog.current?.close()}>
+          <Icon name="close" />
+        </button>
+      </div>
+      <EntryFields {...props} idPrefix="dlg" onCancel={() => dialog.current?.close()} />
     </dialog>
+  );
+}
+
+/** Always-open panel beside the lists on wide screens; clears itself for the next entry. */
+export function QuickAdd(props: Props) {
+  const { t } = useTranslation();
+  return (
+    <section className="card quick-add" aria-labelledby="quick-add-title">
+      <h2 id="quick-add-title">{t('entry.quickAdd')}</h2>
+      <EntryFields {...props} idPrefix="qa" resetAfterSave />
+      <p className="muted small" style={{ margin: '0.75rem 0 0' }}>
+        {t('entry.quickAddHint')}
+      </p>
+    </section>
   );
 }

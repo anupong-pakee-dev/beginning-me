@@ -1,4 +1,4 @@
-import { useState, type FormEvent, type InputHTMLAttributes, type ReactNode } from 'react';
+import { useState, type FormEvent, type InputHTMLAttributes, type ReactNode, type Ref } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api, ApiError } from '../lib/api';
 import { applyLocale, useLocale } from '../i18n';
@@ -19,7 +19,8 @@ export function useErrorText() {
   };
 }
 
-export function LanguageSwitcher() {
+/** Compact TH | EN pill; `full` shows the language names with their year era, for Settings. */
+export function LanguageSwitcher({ full = false }: { full?: boolean }) {
   const { t } = useTranslation();
   const locale = useLocale();
   const { user, setUser } = useAuth();
@@ -37,17 +38,17 @@ export function LanguageSwitcher() {
   }
 
   return (
-    <div className="lang-switch" role="group" aria-label={t('lang.label')}>
+    <div className={full ? 'segmented' : 'lang-switch'} style={full ? { width: '100%' } : undefined} role="group" aria-label={t('lang.label')}>
       {LOCALES.map((l) => (
         <button
           key={l}
           type="button"
           lang={l}
           aria-pressed={l === locale}
-          className={l === locale ? 'active' : ''}
+          className={`${full ? 'seg' : ''} ${l === locale ? 'active' : ''}`}
           onClick={() => void choose(l)}
         >
-          {l.toUpperCase()}
+          {full ? `${t(`lang.${l}`)} · ${t(`lang.era_${l}`)}` : l.toUpperCase()}
         </button>
       ))}
     </div>
@@ -58,13 +59,15 @@ export function Field({
   label,
   error,
   hint,
+  ref,
   ...input
-}: { label: string; error?: string; hint?: string } & InputHTMLAttributes<HTMLInputElement>) {
+}: { label: string; error?: string; hint?: string; ref?: Ref<HTMLInputElement> } & InputHTMLAttributes<HTMLInputElement>) {
   const id = input.id ?? input.name;
   return (
     <div className="field">
       <label htmlFor={id}>{label}</label>
       <input
+        ref={ref}
         id={id}
         aria-invalid={!!error}
         aria-describedby={error ? `${id}-err` : hint ? `${id}-hint` : undefined}

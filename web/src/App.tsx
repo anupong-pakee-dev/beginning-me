@@ -5,6 +5,7 @@ import { AuthProvider, useAuth } from './auth';
 import { Layout } from './components/Layout';
 import { Dashboard } from './pages/Dashboard';
 import { ForgotPasswordPage, LoginPage, RegisterPage, ResetPasswordPage, VerifyEmailPage } from './pages/AuthPages';
+import { Sakura } from './pages/Sakura';
 import { Settings } from './pages/Settings';
 
 // Recharts is most of the bundle: load it only when the chart page opens.
@@ -40,6 +41,7 @@ export default function App() {
           <Route element={<RequireAuth><Layout /></RequireAuth>}>
             <Route index element={<Dashboard />} />
             <Route path="/charts" element={<Suspense fallback={<Loading />}><Charts /></Suspense>} />
+            <Route path="/sakura" element={<Sakura />} />
             <Route path="/settings" element={<Settings />} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />

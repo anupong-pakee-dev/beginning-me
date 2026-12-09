@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  addDays,
   addMonths,
   amountToInput,
   currentMonth,
@@ -70,5 +71,13 @@ describe('money', () => {
     expect(parseAmount('1000000000')).toBeNull();
     expect(amountToInput(123450)).toBe('1234.50');
     expect(amountToInput(5)).toBe('0.05');
+  });
+});
+
+describe('addDays', () => {
+  it('crosses month and year boundaries', () => {
+    expect(addDays('2026-12-01', -1)).toBe('2026-11-30');
+    expect(addDays('2026-12-31', 1)).toBe('2027-01-01');
+    expect(addDays('2028-03-01', -1)).toBe('2028-02-29');
   });
 });

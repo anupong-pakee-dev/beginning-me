@@ -84,6 +84,12 @@ export function addMonths(month: string, delta: number): string {
   return `${Math.floor(idx / 12)}-${String((idx % 12) + 1).padStart(2, '0')}`;
 }
 
+/** '2026-12-01', -1 → '2026-11-30' (pure calendar math, no time zones). */
+export function addDays(iso: string, delta: number): string {
+  const [y, m, d] = iso.split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, d + delta)).toISOString().slice(0, 10);
+}
+
 export const daysInMonth = (year: number, month1: number) => new Date(Date.UTC(year, month1, 0)).getUTCDate();
 
 export function detectLocale(languages: readonly string[] = navigator.languages ?? [navigator.language]): Locale {

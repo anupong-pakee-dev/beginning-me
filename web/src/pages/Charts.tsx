@@ -1,14 +1,14 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { Area, AreaChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { Alert, useErrorText } from '../components/common';
 import { useLocale } from '../i18n';
 import { api, type MonthSummary } from '../lib/api';
 import { formatMoney, formatMonthAxis, formatMonthTitle, type Locale } from '../lib/format';
 
-// Categorical slots 1 & 2 of a CVD-validated palette (blue / orange), in fixed order.
-const INCOME_COLOR = 'var(--series-income)';
-const EXPENSE_COLOR = 'var(--series-expense)';
+// Categorical slots 1 & 2 (blue / orange) stay fixed in both themes.
+const INCOME_COLOR = 'var(--inc-line)';
+const EXPENSE_COLOR = 'var(--exp-line)';
 
 function compactBaht(satang: number, locale: Locale) {
   return new Intl.NumberFormat(locale === 'th' ? 'th-TH' : 'en-US', {
@@ -22,32 +22,19 @@ function MonthDetail({ m }: { m: MonthSummary }) {
   const locale = useLocale();
   const negative = m.balance < 0;
   return (
-    <div className="month-detail" aria-live="polite">
-      <strong>{t('charts.selected', { month: formatMonthTitle(m.month, locale) })}</strong>
-      <dl>
-        <div>
-          <dt>
-            <span className="swatch" style={{ background: INCOME_COLOR }} aria-hidden="true" />
-            {t('dashboard.income')}
-          </dt>
-          <dd>{formatMoney(m.income, locale)}</dd>
-        </div>
-        <div>
-          <dt>
-            <span className="swatch" style={{ background: EXPENSE_COLOR }} aria-hidden="true" />
-            {t('dashboard.expense')}
-          </dt>
-          <dd>{formatMoney(m.expense, locale)}</dd>
-        </div>
-        <div className={negative ? 'negative' : ''}>
-          <dt>{t('dashboard.balance')}</dt>
-          <dd>
-            {negative && <span aria-hidden="true">▼ </span>}
-            {formatMoney(m.balance, locale)}
-            {negative && <span className="sr-only"> ({t('dashboard.negative')})</span>}
-          </dd>
-        </div>
-      </dl>
+    <div className="month-detail num" aria-live="polite">
+      <strong>{formatMonthTitle(m.month, locale)}</strong>
+      <span>
+        {t('dashboard.income')} {formatMoney(m.income, locale)}
+      </span>
+      <span>
+        {t('dashboard.expense')} {formatMoney(m.expense, locale)}
+      </span>
+      <span className={negative ? 'negative' : ''}>
+        {t('dashboard.balance')} {negative && <span aria-hidden="true">▼ </span>}
+        {formatMoney(m.balance, locale)}
+        {negative && ` ${t('dashboard.negative')}`}
+      </span>
     </div>
   );
 }
@@ -73,10 +60,12 @@ export function Charts() {
   }, [range]);
 
   const sel = data?.find((m) => m.month === selected);
+  const totals = data?.reduce((a, m) => ({ income: a.income + m.income, expense: a.expense + m.expense }), { income: 0, expense: 0 });
+  const negMonths = data?.filter((m) => m.balance < 0) ?? [];
 
   return (
     <div className="charts-page">
-      <div className="charts-head">
+      <div className="page-head">
         <h1>{t('charts.title')}</h1>
         <div className="segmented" role="group" aria-label={t('charts.range')}>
           {([6, 12] as const).map((n) => (
@@ -92,35 +81,75 @@ export function Charts() {
 
       {data && (
         <section className="card chart-card">
-          <p className="muted small">{t('charts.tapHint')}</p>
+          <div className="chart-legend">
+            <div className="legend-items">
+              <span>
+                <i className="swatch" style={{ background: INCOME_COLOR }} aria-hidden="true" />
+                {t('dashboard.income')}
+              </span>
+              <span>
+                <i className="swatch" style={{ background: EXPENSE_COLOR }} aria-hidden="true" />
+                {t('dashboard.expense')}
+              </span>
+            </div>
+            {sel && <MonthDetail m={sel} />}
+          </div>
           <div className="chart-box">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart
+              <AreaChart
                 data={data}
-                barGap={2}
-                barCategoryGap="22%"
-                margin={{ top: 8, right: 8, bottom: 0, left: 0 }}
+                margin={{ top: 8, right: 12, bottom: 0, left: 0 }}
                 onClick={(state) => {
                   const idx = state?.activeTooltipIndex;
                   if (idx !== undefined && idx !== null) setSelected(data[Number(idx)]?.month ?? null);
                 }}
               >
-                <CartesianGrid vertical={false} stroke="var(--grid)" />
-                <XAxis dataKey="month" tickFormatter={(m: string) => formatMonthAxis(m, locale)} tick={{ fill: 'var(--text-2)', fontSize: 12 }} axisLine={{ stroke: 'var(--grid)' }} tickLine={false} interval={0} />
-                <YAxis tickFormatter={(v: number) => compactBaht(v, locale)} tick={{ fill: 'var(--text-2)', fontSize: 12 }} axisLine={false} tickLine={false} width={48} />
+                <defs>
+                  <linearGradient id="fill-income" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0" style={{ stopColor: INCOME_COLOR, stopOpacity: 0.22 }} />
+                    <stop offset="1" style={{ stopColor: INCOME_COLOR, stopOpacity: 0 }} />
+                  </linearGradient>
+                  <linearGradient id="fill-expense" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0" style={{ stopColor: EXPENSE_COLOR, stopOpacity: 0.22 }} />
+                    <stop offset="1" style={{ stopColor: EXPENSE_COLOR, stopOpacity: 0 }} />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid vertical={false} stroke="var(--line-3)" />
+                <XAxis dataKey="month" tickFormatter={(m: string) => formatMonthAxis(m, locale)} tick={{ fill: 'var(--muted-2)', fontSize: 12 }} axisLine={{ stroke: 'var(--line)' }} tickLine={false} interval={0} />
+                {/* Not zero-based on purpose: the rises and dips between months are what matters here. */}
+                <YAxis domain={['auto', 'auto']} tickFormatter={(v: number) => compactBaht(v, locale)} tick={{ fill: 'var(--muted-2)', fontSize: 12 }} axisLine={false} tickLine={false} width={52} />
+                {selected && <ReferenceLine x={selected} stroke="var(--accent-line)" strokeDasharray="4 4" />}
                 <Tooltip
-                  cursor={{ fill: 'var(--hover)' }}
+                  cursor={{ stroke: 'var(--line)' }}
                   labelFormatter={(m) => formatMonthTitle(String(m), locale)}
                   formatter={(v) => formatMoney(Number(v), locale)}
-                  contentStyle={{ borderRadius: 8, border: '1px solid var(--border)', color: 'var(--text-1)' }}
+                  contentStyle={{ borderRadius: 12, border: '1px solid var(--line)', background: 'var(--surface)', color: 'var(--ink)' }}
                 />
-                <Legend itemSorter={(item) => (item.dataKey === 'income' ? 0 : 1)} formatter={(v) => <span style={{ color: 'var(--text-1)' }}>{v}</span>} />
-                <Bar dataKey="income" name={t('dashboard.income')} fill={INCOME_COLOR} radius={[4, 4, 0, 0]} maxBarSize={28} />
-                <Bar dataKey="expense" name={t('dashboard.expense')} fill={EXPENSE_COLOR} radius={[4, 4, 0, 0]} maxBarSize={28} />
-              </BarChart>
+                <Area type="linear" dataKey="income" name={t('dashboard.income')} stroke={INCOME_COLOR} strokeWidth={2.5} fill="url(#fill-income)" dot={{ r: 3, fill: 'var(--surface)', strokeWidth: 2 }} activeDot={{ r: 6 }} />
+                <Area type="linear" dataKey="expense" name={t('dashboard.expense')} stroke={EXPENSE_COLOR} strokeWidth={2.5} fill="url(#fill-expense)" dot={{ r: 3, fill: 'var(--surface)', strokeWidth: 2 }} activeDot={{ r: 6 }} />
+              </AreaChart>
             </ResponsiveContainer>
           </div>
-          {sel && <MonthDetail m={sel} />}
+          <p className="muted small" style={{ margin: '0.5rem 0 0' }}>
+            {t('charts.tapHint')}
+          </p>
+        </section>
+      )}
+
+      {data && totals && (
+        <section className="chart-stats">
+          <div className="card stat">
+            <span className="stat-label">{t('charts.totalIncome', { n: range })}</span>
+            <span className="stat-value amount-income">{formatMoney(totals.income, locale)}</span>
+          </div>
+          <div className="card stat">
+            <span className="stat-label">{t('charts.totalExpense', { n: range })}</span>
+            <span className="stat-value amount-expense">{formatMoney(totals.expense, locale)}</span>
+          </div>
+          <div className="card stat">
+            <span className="stat-label">{t('charts.negativeMonths')}</span>
+            <span className="stat-value">{t('charts.monthsCount', { count: negMonths.length })}</span>
+          </div>
         </section>
       )}
 
