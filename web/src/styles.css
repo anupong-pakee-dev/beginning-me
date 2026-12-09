@@ -313,7 +313,13 @@ td.negative { color: var(--neg); font-weight: 600; }
   50% { transform: translate(26px, 170px) rotate(220deg); }
   100% { transform: translate(-10px, 340px) rotate(440deg); opacity: 0; }
 }
-@media (prefers-reduced-motion: reduce) { .petal-fall { animation: none; } }
+/* Sky: sun haze by day, moon + stars at night */
+.sky-night { display: none; }
+:root[data-theme='dark'] .sky-sun { display: none; }
+:root[data-theme='dark'] .sky-night { display: inline; }
+.star { animation: twinkle 4s ease-in-out infinite; }
+@keyframes twinkle { 0%, 100% { opacity: 0.9; } 50% { opacity: 0.3; } }
+@media (prefers-reduced-motion: reduce) { .petal-fall, .star { animation: none; } }
 
 /* ── settings ────────────────────────── */
 .settings-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 1.5rem; align-items: start; }
