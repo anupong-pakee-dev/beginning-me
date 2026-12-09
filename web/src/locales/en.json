@@ -1,0 +1,123 @@
+{
+  "app": { "title": "Personal Budget" },
+  "nav": { "dashboard": "Dashboard", "charts": "Charts", "settings": "Settings", "logout": "Sign out", "main": "Main menu" },
+  "lang": { "label": "Language", "th": "ไทย", "en": "English" },
+  "common": {
+    "loading": "Loading…",
+    "retry": "Try again",
+    "save": "Save",
+    "cancel": "Cancel",
+    "close": "Close",
+    "saving": "Saving…"
+  },
+  "auth": {
+    "email": "Email",
+    "password": "Password",
+    "passwordHint": "At least 8 characters",
+    "login": { "title": "Sign in", "submit": "Sign in", "noAccount": "No account yet?", "toRegister": "Sign up", "forgot": "Forgot password?" },
+    "register": { "title": "Sign up", "submit": "Create account", "haveAccount": "Already have an account?", "toLogin": "Sign in" },
+    "forgot": {
+      "title": "Forgot password",
+      "intro": "Enter your verified email and we'll send you a link to set a new password.",
+      "submit": "Send link",
+      "sent": "If this email is registered and verified, you'll receive a link within a few minutes. It is valid for 30 minutes.",
+      "back": "Back to sign in"
+    },
+    "reset": {
+      "title": "Set a new password",
+      "newPassword": "New password",
+      "submit": "Set password",
+      "done": "Your password has been reset. Please sign in with the new password.",
+      "missingToken": "This link is incomplete. Please open the link from your email again."
+    },
+    "verify": {
+      "title": "Verify email",
+      "verifying": "Verifying your email…",
+      "success": "Your email is verified.",
+      "continue": "Continue"
+    }
+  },
+  "banner": {
+    "unverified": "Your email isn't verified yet — you can't reset a forgotten password until it is.",
+    "resend": "Resend verification email",
+    "resent": "Verification email sent. Please check your inbox."
+  },
+  "dashboard": {
+    "prevMonth": "Previous month",
+    "nextMonth": "Next month",
+    "income": "Income",
+    "expense": "Expenses",
+    "balance": "Balance",
+    "negative": "Negative",
+    "incomeList": "Income",
+    "expenseList": "Expenses",
+    "emptyIncome": "No income this month yet",
+    "emptyExpense": "No expenses this month yet",
+    "add": "+ Add entry",
+    "edit": "Edit",
+    "delete": "Delete",
+    "confirmDelete": "Delete \"{{name}}\"?",
+    "editLabel": "Edit {{name}}",
+    "deleteLabel": "Delete {{name}}"
+  },
+  "entry": {
+    "addTitle": "Add entry",
+    "editTitle": "Edit entry",
+    "type": "Type",
+    "name": "Name",
+    "namePlaceholder": "e.g. Salary, Rent",
+    "amount": "Amount (THB)",
+    "amountPlaceholder": "e.g. 1500 or 1,500.50",
+    "date": "Date"
+  },
+  "date": { "day": "Day", "month": "Month", "year": "Year" },
+  "charts": {
+    "title": "Monthly income vs expenses",
+    "range": "Range",
+    "last6": "6 months",
+    "last12": "12 months",
+    "tapHint": "Tap or hover a bar to see that month's numbers",
+    "selected": "{{month}}",
+    "table": "Data table",
+    "month": "Month"
+  },
+  "settings": {
+    "title": "Settings",
+    "language": "Language",
+    "emailStatus": "Email status",
+    "verified": "Verified",
+    "notVerified": "Not verified",
+    "changePassword": "Change password",
+    "currentPassword": "Current password",
+    "newPassword": "New password",
+    "passwordChanged": "Password changed. Other devices were signed out.",
+    "account": "Account"
+  },
+  "error": {
+    "VALIDATION_FAILED": "Some information is invalid. Please check and try again.",
+    "AUTH_INVALID_CREDENTIALS": "Incorrect email or password.",
+    "AUTH_UNAUTHENTICATED": "Please sign in.",
+    "AUTH_EMAIL_TAKEN": "This email is already registered.",
+    "AUTH_TOKEN_INVALID": "This link is invalid, expired, or has already been used.",
+    "AUTH_ALREADY_VERIFIED": "This email is already verified.",
+    "AUTH_WRONG_PASSWORD": "Your current password is incorrect.",
+    "CSRF_INVALID": "Invalid request. Please reload the page and try again.",
+    "RATE_LIMITED": "Too many attempts. Please wait a moment and try again.",
+    "NOT_FOUND": "Not found.",
+    "INTERNAL": "Something went wrong. Please try again.",
+    "NETWORK": "Can't reach the server. Please check your connection."
+  },
+  "field": {
+    "FIELD_REQUIRED": "This field is required.",
+    "FIELD_TOO_LONG": "Must be at most {{max}} characters.",
+    "FIELD_EMAIL": "Invalid email address.",
+    "FIELD_PASSWORD_MIN": "Password must be at least {{min}} characters.",
+    "FIELD_AMOUNT_RANGE": "Amount must be greater than 0 and at most ฿999,999,999.99.",
+    "FIELD_AMOUNT_FORMAT": "Enter a number with up to 2 decimals, greater than 0 and at most ฿999,999,999.99.",
+    "FIELD_DATE": "Invalid date.",
+    "FIELD_MONTH": "Invalid month.",
+    "FIELD_TYPE": "Type must be income or expense.",
+    "FIELD_LOCALE": "Unsupported language.",
+    "FIELD_INVALID": "Invalid value."
+  }
+}

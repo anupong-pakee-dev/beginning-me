@@ -1,0 +1,115 @@
+import type { Locale } from './format';
+
+export interface User {
+  id: string;
+  email: string;
+  locale: Locale;
+  emailVerified: boolean;
+  emailVerifiedAt: string | null;
+  settings: Record<string, unknown>;
+  createdAt: string;
+}
+
+export type EntryType = 'income' | 'expense';
+
+export interface Entry {
+  id: string;
+  type: EntryType;
+  name: string;
+  amount: number;
+  occurredOn: string;
+}
+
+export interface MonthSummary {
+  month: string;
+  income: number;
+  expense: number;
+  balance: number;
+}
+
+export interface FieldError {
+  code: string;
+  message: string;
+}
+
+export class ApiError extends Error {
+  constructor(
+    readonly status: number,
+    readonly code: string,
+    message: string,
+    readonly fields: Record<string, FieldError> = {},
+  ) {
+    super(message);
+  }
+}
+
+let locale: Locale = 'th';
+export const setApiLocale = (l: Locale) => {
+  locale = l;
+};
+
+const CSRF_COOKIE = 'csrf_token';
+const readCookie = (name: string) =>
+  document.cookie
+    .split('; ')
+    .find((c) => c.startsWith(`${name}=`))
+    ?.slice(name.length + 1);
+
+async function csrfToken(): Promise<string> {
+  const existing = readCookie(CSRF_COOKIE);
+  if (existing) return decodeURIComponent(existing);
+  const res = await fetch('/api/v1/auth/csrf', { credentials: 'same-origin' });
+  return ((await res.json()) as { csrfToken: string }).csrfToken;
+}
+
+async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+  const headers: Record<string, string> = { 'Accept-Language': locale, Accept: 'application/json' };
+  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  if (method !== 'GET') headers['X-CSRF-Token'] = await csrfToken();
+
+  let res: Response;
+  try {
+    res = await fetch(`/api/v1${path}`, {
+      method,
+      headers,
+      credentials: 'same-origin',
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+  } catch {
+    throw new ApiError(0, 'NETWORK', 'Network error');
+  }
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const e = (data as { error?: { code: string; message: string; fields?: Record<string, FieldError> } }).error;
+    throw new ApiError(res.status, e?.code ?? 'INTERNAL', e?.message ?? res.statusText, e?.fields ?? {});
+  }
+  return data as T;
+}
+
+export const api = {
+  // auth
+  register: (b: { email: string; password: string; locale: Locale }) =>
+    request<{ user: User }>('POST', '/auth/register', b),
+  login: (b: { email: string; password: string; locale?: Locale }) => request<{ user: User }>('POST', '/auth/login', b),
+  logout: () => request<{ ok: true }>('POST', '/auth/logout'),
+  verifyEmail: (token: string) => request<{ ok: true }>('POST', '/auth/verify-email', { token }),
+  resendVerification: () => request<{ ok: true }>('POST', '/auth/resend-verification'),
+  forgotPassword: (email: string) => request<{ ok: true }>('POST', '/auth/forgot-password', { email }),
+  resetPassword: (token: string, password: string) =>
+    request<{ ok: true }>('POST', '/auth/reset-password', { token, password }),
+  // account
+  me: () => request<{ user: User; features: string[] }>('GET', '/account/me'),
+  updateSettings: (b: { locale?: Locale }) => request<{ user: User }>('PATCH', '/account/settings', b),
+  changePassword: (currentPassword: string, newPassword: string) =>
+    request<{ ok: true }>('POST', '/account/change-password', { currentPassword, newPassword }),
+  // ledger
+  entries: (month: string) => request<{ month: string; entries: Entry[] }>('GET', `/entries?month=${month}`),
+  createEntry: (b: { type: EntryType; name: string; amount: number; occurred_on: string }) =>
+    request<{ entry: Entry }>('POST', '/entries', b),
+  updateEntry: (id: string, b: Partial<{ type: EntryType; name: string; amount: number; occurred_on: string }>) =>
+    request<{ entry: Entry }>('PATCH', `/entries/${id}`, b),
+  deleteEntry: (id: string) => request<{ ok: true }>('DELETE', `/entries/${id}`),
+  // reports
+  summary: (month: string) => request<MonthSummary>('GET', `/reports/summary?month=${month}`),
+  monthly: (months: 6 | 12) => request<{ months: MonthSummary[] }>('GET', `/reports/monthly?months=${months}`),
+};

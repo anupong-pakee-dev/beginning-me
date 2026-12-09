@@ -1,0 +1,74 @@
+import { describe, expect, it } from 'vitest';
+import {
+  addMonths,
+  amountToInput,
+  currentMonth,
+  detectLocale,
+  displayYear,
+  formatDate,
+  formatMoney,
+  formatMonthAxis,
+  formatMonthTitle,
+  parseAmount,
+  toCeYear,
+  todayIso,
+} from './format';
+
+describe('dates by language', () => {
+  it('Thai shows Buddhist era, English shows CE', () => {
+    expect(formatMonthTitle('2026-12', 'th')).toBe('ธันวาคม 2569');
+    expect(formatMonthTitle('2026-12', 'en')).toBe('December 2026');
+    expect(formatDate('2026-12-02', 'th')).toBe('2 ธ.ค. 2569');
+    expect(formatDate('2026-12-02', 'en')).toBe('2 Dec 2026');
+    expect(formatMonthAxis('2026-12', 'th')).toBe('ธ.ค. 69');
+    expect(formatMonthAxis('2026-12', 'en')).toBe('Dec 26');
+  });
+
+  it('the date never shifts across time zones (1st and last day)', () => {
+    expect(formatDate('2026-12-01', 'en')).toBe('1 Dec 2026');
+    expect(formatDate('2026-11-30', 'en')).toBe('30 Nov 2026');
+  });
+
+  it('picker year converts BE ↔ CE', () => {
+    expect(displayYear(2026, 'th')).toBe(2569);
+    expect(displayYear(2026, 'en')).toBe(2026);
+    expect(toCeYear(2569, 'th')).toBe(2026);
+    expect(toCeYear(2026, 'en')).toBe(2026);
+    expect(toCeYear(displayYear(1999, 'th'), 'th')).toBe(1999);
+  });
+
+  it('today/month follow Bangkok time', () => {
+    expect(todayIso(new Date('2026-11-30T16:59:00Z'))).toBe('2026-11-30');
+    expect(todayIso(new Date('2026-11-30T17:01:00Z'))).toBe('2026-12-01');
+    expect(currentMonth(new Date('2026-12-31T17:00:00Z'))).toBe('2027-01');
+    expect(addMonths('2026-12', 1)).toBe('2027-01');
+    expect(addMonths('2027-01', -1)).toBe('2026-12');
+  });
+
+  it('detects language and falls back to Thai', () => {
+    expect(detectLocale(['en-US'])).toBe('en');
+    expect(detectLocale(['fr-FR', 'de'])).toBe('th');
+  });
+});
+
+describe('money', () => {
+  it('formats satang as baht', () => {
+    expect(formatMoney(123450, 'th')).toBe('฿1,234.50');
+    expect(formatMoney(123450, 'en')).toBe('฿1,234.50');
+    expect(formatMoney(-150, 'en')).toBe('-฿1.50');
+  });
+
+  it('parses user input to satang without float errors', () => {
+    expect(parseAmount('1234.5')).toBe(123450);
+    expect(parseAmount('1,234.50')).toBe(123450);
+    expect(parseAmount('0.29')).toBe(29);
+    expect(parseAmount('150')).toBe(15000);
+    expect(parseAmount('0')).toBeNull();
+    expect(parseAmount('-5')).toBeNull();
+    expect(parseAmount('1.234')).toBeNull();
+    expect(parseAmount('abc')).toBeNull();
+    expect(parseAmount('1000000000')).toBeNull();
+    expect(amountToInput(123450)).toBe('1234.50');
+    expect(amountToInput(5)).toBe('0.05');
+  });
+});

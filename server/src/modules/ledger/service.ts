@@ -1,0 +1,65 @@
+import { AppError } from '../../shared/errors.js';
+import type { EventBus } from '../../shared/events.js';
+import { todayInBangkok, type Clock } from '../../shared/time.js';
+import type { Entry, EntryType, LedgerRepo } from './repo.js';
+
+export interface MonthTotals {
+  month: string;
+  income: number;
+  expense: number;
+}
+
+export class LedgerService {
+  constructor(private d: { repo: LedgerRepo; events: EventBus; clock: Clock }) {}
+
+  list(userId: string, range: { from: string; to: string }, type?: EntryType): Promise<Entry[]> {
+    return this.d.repo.forUser(userId).list(range, type);
+  }
+
+  async create(
+    userId: string,
+    input: { type: EntryType; name: string; amount: number; occurredOn?: string },
+  ): Promise<Entry> {
+    const entry = await this.d.repo.forUser(userId).create({
+      ...input,
+      occurredOn: input.occurredOn ?? todayInBangkok(this.d.clock.now()),
+    });
+    await this.d.events.emit('entry.created', {
+      userId,
+      entryId: entry.id,
+      type: entry.type,
+      amount: entry.amount,
+      occurredOn: entry.occurredOn,
+    });
+    return entry;
+  }
+
+  async update(
+    userId: string,
+    id: string,
+    patch: { type?: EntryType; name?: string; amount?: number; occurredOn?: string },
+  ): Promise<Entry> {
+    const entry = await this.d.repo.forUser(userId).update(id, patch, this.d.clock.now());
+    if (!entry) throw new AppError('NOT_FOUND');
+    await this.d.events.emit('entry.updated', { userId, entryId: id });
+    return entry;
+  }
+
+  async remove(userId: string, id: string): Promise<void> {
+    const ok = await this.d.repo.forUser(userId).softDelete(id, this.d.clock.now());
+    if (!ok) throw new AppError('NOT_FOUND');
+    await this.d.events.emit('entry.deleted', { userId, entryId: id });
+  }
+
+  /** Public interface for the reports module: income/expense totals per month in [from, to). */
+  async totalsByMonth(userId: string, range: { from: string; to: string }): Promise<Map<string, MonthTotals>> {
+    const rows = await this.d.repo.forUser(userId).sumByMonth(range);
+    const out = new Map<string, MonthTotals>();
+    for (const r of rows) {
+      const t = out.get(r.month) ?? { month: r.month, income: 0, expense: 0 };
+      t[r.type] += r.total;
+      out.set(r.month, t);
+    }
+    return out;
+  }
+}

@@ -1,0 +1,104 @@
+import type { Db } from '../../shared/db.js';
+
+export type EntryType = 'income' | 'expense';
+
+export interface Entry {
+  id: string;
+  type: EntryType;
+  name: string;
+  amount: number; // satang
+  occurredOn: string; // YYYY-MM-DD (CE)
+  createdAt: string;
+  updatedAt: string;
+}
+
+const COLS = `id, type, name, amount, occurred_on::text AS "occurredOn",
+  created_at AS "createdAt", updated_at AS "updatedAt"`;
+
+function map(r: Entry): Entry {
+  return {
+    ...r,
+    amount: Number(r.amount),
+    createdAt: new Date(r.createdAt).toISOString(),
+    updatedAt: new Date(r.updatedAt).toISOString(),
+  };
+}
+
+/**
+ * Data access for `entries`. The only way in is `forUser(userId)`, so every query
+ * is filtered by user_id at this layer — endpoints cannot forget it.
+ */
+export class LedgerRepo {
+  constructor(private db: Db) {}
+
+  forUser(userId: string) {
+    const db = this.db;
+    return {
+      async list(range: { from: string; to: string }, type?: EntryType): Promise<Entry[]> {
+        const rows = await db.query<Entry>(
+          `SELECT ${COLS} FROM entries
+           WHERE user_id = $1 AND deleted_at IS NULL AND occurred_on >= $2 AND occurred_on < $3
+             AND ($4::text IS NULL OR type = $4::text)
+           ORDER BY occurred_on DESC, created_at DESC`,
+          [userId, range.from, range.to, type ?? null],
+        );
+        return rows.map(map);
+      },
+
+      async get(id: string): Promise<Entry | undefined> {
+        const rows = await db.query<Entry>(
+          `SELECT ${COLS} FROM entries WHERE user_id = $1 AND id = $2 AND deleted_at IS NULL`,
+          [userId, id],
+        );
+        return rows[0] && map(rows[0]);
+      },
+
+      async create(e: { type: EntryType; name: string; amount: number; occurredOn: string }): Promise<Entry> {
+        const rows = await db.query<Entry>(
+          `INSERT INTO entries (user_id, type, name, amount, occurred_on) VALUES ($1, $2, $3, $4, $5)
+           RETURNING ${COLS}`,
+          [userId, e.type, e.name, e.amount, e.occurredOn],
+        );
+        return map(rows[0]);
+      },
+
+      async update(
+        id: string,
+        p: { type?: EntryType; name?: string; amount?: number; occurredOn?: string },
+        now: Date,
+      ): Promise<Entry | undefined> {
+        const rows = await db.query<Entry>(
+          `UPDATE entries SET
+             type = COALESCE($3, type), name = COALESCE($4, name),
+             amount = COALESCE($5::bigint, amount), occurred_on = COALESCE($6::date, occurred_on),
+             updated_at = $7
+           WHERE user_id = $1 AND id = $2 AND deleted_at IS NULL
+           RETURNING ${COLS}`,
+          [userId, id, p.type ?? null, p.name ?? null, p.amount ?? null, p.occurredOn ?? null, now],
+        );
+        return rows[0] && map(rows[0]);
+      },
+
+      /** Soft delete: keeps the row so a future "trash" feature can restore it. */
+      async softDelete(id: string, now: Date): Promise<boolean> {
+        const rows = await db.query(
+          `UPDATE entries SET deleted_at = $3 WHERE user_id = $1 AND id = $2 AND deleted_at IS NULL RETURNING id`,
+          [userId, id, now],
+        );
+        return rows.length > 0;
+      },
+
+      /** Totals per month and type for [from, to). */
+      async sumByMonth(range: { from: string; to: string }): Promise<{ month: string; type: EntryType; total: number }[]> {
+        const rows = await db.query<{ month: string; type: EntryType; total: number }>(
+          `SELECT to_char(occurred_on, 'YYYY-MM') AS month, type, SUM(amount)::bigint AS total
+           FROM entries
+           WHERE user_id = $1 AND deleted_at IS NULL AND occurred_on >= $2 AND occurred_on < $3
+           GROUP BY 1, 2`,
+          [userId, range.from, range.to],
+        );
+        return rows.map((r) => ({ ...r, total: Number(r.total) }));
+      },
+    };
+  }
+}

@@ -1,0 +1,157 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import Fastify, { type FastifyInstance, type FastifyServerOptions } from 'fastify';
+import cookie from '@fastify/cookie';
+import fastifyStatic from '@fastify/static';
+import type { Config } from './config.js';
+import type { Db } from './shared/db.js';
+import { ConsoleEmailProvider, EmailService, ResendEmailProvider, type EmailProvider } from './shared/email/index.js';
+import { AppError, isAppError } from './shared/errors.js';
+import { EventBus } from './shared/events.js';
+import { FeatureFlags } from './shared/featureFlags.js';
+import { CSRF_COOKIE, CSRF_HEADER, SESSION_COOKIE, type CookieOptions } from './shared/http.js';
+import { localeFromHeader, t, type Locale } from './shared/i18n.js';
+import { RateLimiter } from './shared/rateLimit.js';
+import { systemClock, type Clock } from './shared/time.js';
+import { AuthRepo } from './modules/auth/repo.js';
+import { AuthService } from './modules/auth/service.js';
+import { authRoutes } from './modules/auth/routes.js';
+import { accountRoutes } from './modules/account/routes.js';
+import { LedgerRepo } from './modules/ledger/repo.js';
+import { LedgerService } from './modules/ledger/service.js';
+import { ledgerRoutes } from './modules/ledger/routes.js';
+import { ReportsService } from './modules/reports/service.js';
+import { reportsRoutes } from './modules/reports/routes.js';
+
+export interface AppDeps {
+  config: Config;
+  db: Db;
+  emailProvider?: EmailProvider;
+  clock?: Clock;
+  logger?: FastifyServerOptions['logger'];
+}
+
+const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
+
+export function errorBody(err: AppError, locale: Locale) {
+  const fields: Record<string, { code: string; message: string }> = {};
+  for (const [name, f] of Object.entries(err.fields)) {
+    fields[name] = { code: f.code, message: t(locale, `fields.${f.code}`, f.params) };
+  }
+  return { error: { code: err.code, message: t(locale, `errors.${err.code}`), fields } };
+}
+
+function defaultEmailProvider(config: Config, log: (m: string) => void): EmailProvider {
+  if (config.email.provider === 'resend') {
+    if (!config.email.resendApiKey) throw new Error('RESEND_API_KEY is required when EMAIL_PROVIDER=resend');
+    return new ResendEmailProvider(config.email.resendApiKey, config.email.from);
+  }
+  // Plain console output (not the JSON logger) so links in dev emails stay clickable.
+  return config.env === 'production' ? new ConsoleEmailProvider(log) : new ConsoleEmailProvider();
+}
+
+export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
+  const { config, db } = deps;
+  const clock = deps.clock ?? systemClock;
+  const app = Fastify({
+    logger: deps.logger ?? false,
+    trustProxy: config.trustProxy,
+    bodyLimit: 64 * 1024,
+  });
+
+  // ── shared services ───────────────────────────────────
+  const events = new EventBus((err, event) => app.log.error({ err, event }, 'event handler failed'));
+  const email = new EmailService(deps.emailProvider ?? defaultEmailProvider(config, (m) => app.log.info(m)), config.appUrl);
+  const limiter = new RateLimiter(config.rateLimitEnabled);
+  const flags = new FeatureFlags(config.featureFlags);
+  const cookies: CookieOptions = { secure: config.cookieSecure, sessionTtlDays: config.sessionTtlDays };
+
+  // ── feature modules ───────────────────────────────────
+  const auth = new AuthService({ repo: new AuthRepo(db), email, events, clock, sessionTtlDays: config.sessionTtlDays });
+  const ledger = new LedgerService({ repo: new LedgerRepo(db), events, clock });
+  const reports = new ReportsService(ledger);
+
+  events.on('entry.created', (e) => app.log.debug({ event: 'entry.created', entryId: e.entryId }, 'event'));
+
+  await app.register(cookie);
+  app.decorateRequest('user', undefined);
+  app.decorateRequest('sessionId', undefined);
+  app.decorateRequest('locale', 'th');
+
+  app.addHook('onRequest', async (req) => {
+    req.locale = localeFromHeader(req.headers['accept-language']);
+    if (!req.url.startsWith('/api/')) return;
+
+    // CSRF: double-submit cookie. Every state-changing API call must echo the cookie in a header.
+    if (!SAFE_METHODS.has(req.method)) {
+      const cookieToken = req.cookies[CSRF_COOKIE];
+      const headerToken = req.headers[CSRF_HEADER];
+      if (!cookieToken || typeof headerToken !== 'string' || cookieToken !== headerToken) {
+        throw new AppError('CSRF_INVALID');
+      }
+    }
+
+    const session = await auth.authenticate(req.cookies[SESSION_COOKIE]);
+    if (session) {
+      req.user = session.user;
+      req.sessionId = session.sessionId;
+      req.locale = session.user.locale;
+    }
+  });
+
+  app.addHook('onSend', async (req, reply, payload) => {
+    reply.header('X-Content-Type-Options', 'nosniff');
+    reply.header('X-Frame-Options', 'DENY');
+    // Reset/verify links carry tokens in the URL — never leak them via Referer.
+    reply.header('Referrer-Policy', 'no-referrer');
+    if (req.url.startsWith('/api/')) reply.header('Cache-Control', 'no-store');
+    if (config.env === 'production') {
+      reply.header('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+      reply.header(
+        'Content-Security-Policy',
+        "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
+      );
+    }
+    return payload;
+  });
+
+  app.setErrorHandler((err, req, reply) => {
+    let appErr: AppError;
+    if (isAppError(err)) {
+      appErr = err;
+    } else {
+      const status = (err as { statusCode?: number }).statusCode ?? 500;
+      if (status < 500) {
+        // Malformed JSON, payload too large, unsupported content type, …
+        return reply.code(status).send(errorBody(new AppError('VALIDATION_FAILED'), req.locale));
+      }
+      req.log.error(err);
+      appErr = new AppError('INTERNAL');
+    }
+    return reply.code(appErr.status).send(errorBody(appErr, req.locale));
+  });
+
+  // ── routes ────────────────────────────────────────────
+  app.get('/api/health', async () => {
+    await db.query('SELECT 1');
+    return { ok: true };
+  });
+  await app.register(authRoutes({ auth, limiter, cookies }), { prefix: '/api/v1/auth' });
+  await app.register(accountRoutes({ auth, limiter, flags }), { prefix: '/api/v1/account' });
+  await app.register(ledgerRoutes({ ledger, clock }), { prefix: '/api/v1' });
+  await app.register(reportsRoutes({ reports, clock }), { prefix: '/api/v1/reports' });
+
+  // ── built frontend (production) ───────────────────────
+  const webDist = config.webDistDir;
+  const hasWeb = !!webDist && fs.existsSync(path.join(webDist, 'index.html'));
+  if (hasWeb) await app.register(fastifyStatic, { root: webDist!, wildcard: false });
+
+  app.setNotFoundHandler((req, reply) => {
+    if (req.url.startsWith('/api/') || !hasWeb || req.method !== 'GET') {
+      return reply.code(404).send(errorBody(new AppError('NOT_FOUND'), req.locale));
+    }
+    return reply.sendFile('index.html'); // SPA fallback
+  });
+
+  return app;
+}
