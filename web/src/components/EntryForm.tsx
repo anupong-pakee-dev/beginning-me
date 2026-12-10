@@ -85,7 +85,7 @@ function EntryFields({
         </div>
       </fieldset>
 
-      <Field id={`${idPrefix}-amount`} label={t('entry.amount')} name="amount" className="amount-input" required inputMode="decimal" autoComplete="off" placeholder="0.00" value={amount} onChange={(e) => setAmount(e.target.value)} error={amountErr ?? field(err, 'amount')} />
+      <Field id={`${idPrefix}-amount`} label={t('entry.amount')} name="amount" className="amount-input" required inputMode="decimal" autoComplete="off" placeholder="0.00" value={amount} onChange={(e) => setAmount(e.target.value)} onCalc={setAmount} error={amountErr ?? field(err, 'amount')} />
       <Field id={`${idPrefix}-name`} ref={nameRef} label={t('entry.name')} name="name" required maxLength={100} autoComplete="off" placeholder={t('entry.namePlaceholder')} value={name} onChange={(e) => setName(e.target.value)} error={field(err, 'name')} />
 
       <div className="date-chips" role="group" aria-label={t('entry.quickDate')}>

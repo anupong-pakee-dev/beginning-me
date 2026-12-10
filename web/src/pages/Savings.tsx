@@ -141,7 +141,7 @@ function GoalForm({ goal, onSaved, onClose }: { goal?: SavingsGoal; onSaved(): v
           <form onSubmit={submit} noValidate>
             {!!err && !hasFieldErr && <Alert>{error(err)}</Alert>}
             <Field id="goal-name" label={t('savings.goalName')} name="name" required maxLength={100} autoComplete="off" placeholder={t('savings.goalNamePlaceholder')} value={name} onChange={(e) => setName(e.target.value)} error={field(err, 'name')} />
-            <Field id="goal-target" label={t('savings.target')} name="target_amount" className="amount-input" required inputMode="decimal" autoComplete="off" placeholder="0.00" value={target.value} onChange={(e) => target.setValue(e.target.value)} error={target.err ?? field(err, 'target_amount')} />
+            <Field id="goal-target" label={t('savings.target')} name="target_amount" className="amount-input" required inputMode="decimal" autoComplete="off" placeholder="0.00" value={target.value} onChange={(e) => target.setValue(e.target.value)} onCalc={target.setValue} error={target.err ?? field(err, 'target_amount')} />
             <label className="check-row">
               <input type="checkbox" checked={hasMonth} onChange={(e) => setHasMonth(e.target.checked)} />
               {t('savings.setMonth')}
@@ -233,6 +233,7 @@ function DepositForm({
               placeholder="0.00"
               value={amount.value}
               onChange={(e) => amount.setValue(e.target.value)}
+              onCalc={amount.setValue}
               error={amount.err ?? field(err, 'amount')}
               hint={!deposit && remaining > 0 ? t('savings.remaining', { amount: formatMoney(remaining, locale) }) : undefined}
             />

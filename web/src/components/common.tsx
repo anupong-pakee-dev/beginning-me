@@ -4,6 +4,8 @@ import { api, ApiError } from '../lib/api';
 import { applyLocale, useLocale } from '../i18n';
 import { useAuth } from '../auth';
 import { LOCALES, type Locale } from '../lib/format';
+import { Calculator } from './Calculator';
+import { Icon } from './Icon';
 
 /** Translates an API error by its code (falls back to the server's message). */
 export function useErrorText() {
@@ -62,6 +64,7 @@ export function Field({
   hintOk,
   labelAside,
   revealable,
+  onCalc,
   ref,
   ...input
 }: {
@@ -74,11 +77,18 @@ export function Field({
   labelAside?: ReactNode;
   /** Password inputs: adds a show/hide button. */
   revealable?: boolean;
+  /** Amount inputs: adds a calculator button; called with the result the user puts in. */
+  onCalc?(text: string): void;
   ref?: Ref<HTMLInputElement>;
 } & InputHTMLAttributes<HTMLInputElement>) {
   const { t } = useTranslation();
   const [shown, setShown] = useState(false);
+  const [calcOpen, setCalcOpen] = useState(false);
   const id = input.id ?? input.name;
+  const closeCalc = () => {
+    setCalcOpen(false);
+    if (id) document.getElementById(id)?.focus();
+  };
   const field = (
     <input
       ref={ref}
@@ -110,8 +120,34 @@ export function Field({
             </svg>
           </button>
         </div>
+      ) : onCalc ? (
+        <div className="input-calc">
+          {field}
+          <button
+            type="button"
+            className={`calc-toggle ${calcOpen ? 'active' : ''}`}
+            aria-expanded={calcOpen}
+            aria-controls={`${id}-calc`}
+            aria-label={t('calc.open')}
+            title={t('calc.open')}
+            onClick={() => setCalcOpen(!calcOpen)}
+          >
+            <Icon name="calculator" size={22} />
+          </button>
+        </div>
       ) : (
         field
+      )}
+      {onCalc && calcOpen && (
+        <Calculator
+          id={`${id}-calc`}
+          initial={String(input.value ?? '')}
+          onUse={(text) => {
+            onCalc(text);
+            closeCalc();
+          }}
+          onClose={closeCalc}
+        />
       )}
       {hint && !error && (
         <small id={`${id}-hint`} className={hintOk === undefined ? 'hint' : hintOk ? 'hint check check-ok' : 'hint check'}>

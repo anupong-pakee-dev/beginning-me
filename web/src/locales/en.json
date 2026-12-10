@@ -122,6 +122,19 @@
     "quickAdd": "Quick add",
     "quickAddHint": "Press Enter to save; the form clears for the next entry."
   },
+  "calc": {
+    "title": "Calculator",
+    "open": "Calculator",
+    "use": "Use this amount",
+    "clear": "Clear",
+    "backspace": "Delete last",
+    "plus": "Plus",
+    "minus": "Minus",
+    "multiply": "Times",
+    "divide": "Divide by",
+    "equals": "Equals",
+    "decimal": "Decimal point"
+  },
   "date": {
     "day": "Day",
     "month": "Month",
