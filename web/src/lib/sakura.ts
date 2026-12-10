@@ -58,7 +58,7 @@ export const SCENE_H = 420;
 const PINKS = ['#FFE6F0', '#FDD3E4', '#FBC0D6', '#F7A9C8'];
 
 const f = (v: number) => v.toFixed(1);
-const circ = (x: number, y: number, r: number) =>
+export const circ = (x: number, y: number, r: number) =>
   `M${f(x - r)} ${f(y)}a${f(r)} ${f(r)} 0 1 0 ${f(2 * r)} 0a${f(r)} ${f(r)} 0 1 0 ${f(-2 * r)} 0`;
 function ell(x: number, y: number, rx: number, ry: number, a: number) {
   const c = Math.cos(a) * rx;
@@ -66,7 +66,8 @@ function ell(x: number, y: number, rx: number, ry: number, a: number) {
   const deg = f(a * 57.3);
   return `M${f(x - c)} ${f(y - s)}A${f(rx)} ${f(ry)} ${deg} 1 0 ${f(x + c)} ${f(y + s)}A${f(rx)} ${f(ry)} ${deg} 1 0 ${f(x - c)} ${f(y - s)}Z`;
 }
-function flower(x: number, y: number, pr: number, a0: number) {
+/** Five-petal blossom as one SVG path. */
+export function flower(x: number, y: number, pr: number, a0: number) {
   let o = '';
   for (let k = 0; k < 5; k++) {
     const a = a0 + k * 1.2566;

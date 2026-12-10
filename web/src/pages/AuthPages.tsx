@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../auth';
 import { Alert, Field, LanguageSwitcher, useErrorText, useSubmit } from '../components/common';
-import sakuraFuji from '../assets/sakura-fuji.jpg';
+import { AuthBackdrop } from '../components/AuthBackdrop';
 import { Icon } from '../components/Icon';
 import { PetalRain } from '../components/PetalRain';
 import { SiteFooter } from '../components/SiteFooter';
@@ -13,8 +13,8 @@ import { api, ApiError } from '../lib/api';
 function AuthShell({ title, subtitle, children, seed }: { title: string; subtitle?: string; children: ReactNode; seed?: number }) {
   const { t } = useTranslation();
   return (
-    <div className="auth-page" style={{ backgroundImage: `url(${sakuraFuji})` }}>
-      <div className="auth-tint" aria-hidden="true" />
+    <div className="auth-page">
+      <AuthBackdrop />
       {/* layer 0: the page and its form */}
       <div className="auth-layout">
         <header className="auth-top">

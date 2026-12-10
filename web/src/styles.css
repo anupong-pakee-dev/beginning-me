@@ -39,7 +39,20 @@
   --badge: rgba(255, 255, 255, 0.85);
   --scrim: rgba(60, 30, 45, 0.55);
   --sky: linear-gradient(180deg, #fdf4f8 0%, #fbe7f0 50%, #f6e1ea 100%);
-  --auth-tint: linear-gradient(180deg, rgba(255, 240, 246, 0) 40%, rgba(255, 240, 246, 0.35) 100%);
+  --auth-sky: linear-gradient(180deg, #fde7f0 0%, #f8e8f6 38%, #ece6fb 70%, #fdf0f6 100%);
+  --bd-far: #e7d6f0;
+  --bd-snow: #ffffff;
+  --bd-mist: #fff6fa;
+  --bd-mid: #f4cfe0;
+  --bd-near: #edb9cf;
+  --bd-grove-1: #f6b3cd;
+  --bd-grove-2: #fbcfe0;
+  --bd-grove-3: #f29bbd;
+  --bd-bark: #6b4a50;
+  --bd-petal-1: #f7a6c4;
+  --bd-petal-2: #fcd3e2;
+  --bd-petal-3: #fff1f6;
+  --bd-center: #c93a72;
   --auth-card: rgba(255, 247, 250, 0.84);
   --auth-card-line: rgba(255, 255, 255, 0.7);
   --auth-chip: rgba(255, 247, 250, 0.8);
@@ -92,7 +105,20 @@
   --badge: rgba(38, 23, 31, 0.85);
   --scrim: rgba(5, 2, 4, 0.7);
   --sky: linear-gradient(180deg, #150c1c 0%, #231431 55%, #2e1a2c 100%);
-  --auth-tint: linear-gradient(180deg, rgba(14, 8, 30, 0.55) 0%, rgba(26, 12, 30, 0.72) 100%);
+  --auth-sky: linear-gradient(180deg, #120a1c 0%, #22142f 45%, #33193a 80%, #2a1630 100%);
+  --bd-far: #2d1f40;
+  --bd-snow: #8f84a6;
+  --bd-mist: #2a1630;
+  --bd-mid: #3c2142;
+  --bd-near: #4b2548;
+  --bd-grove-1: #8a3a69;
+  --bd-grove-2: #a24c7c;
+  --bd-grove-3: #6d2c57;
+  --bd-bark: #24161b;
+  --bd-petal-1: #c25b8a;
+  --bd-petal-2: #e08fb3;
+  --bd-petal-3: #f3c4d8;
+  --bd-center: #7a1f4b;
   --auth-card: rgba(38, 23, 31, 0.82);
   --auth-card-line: rgba(255, 255, 255, 0.12);
   --auth-chip: rgba(38, 23, 31, 0.74);
@@ -246,8 +272,8 @@ input[aria-invalid='true'] { border-color: var(--neg); }
 .lang-switch button.active { background: var(--surface); color: var(--ink); }
 
 /* ── auth ────────────────────────────── */
-.auth-page { position: relative; min-height: 100vh; min-height: 100dvh; overflow: hidden; background: #8fc7e0 50% 40% / cover no-repeat; }
-.auth-tint { position: absolute; inset: 0; background: var(--auth-tint); }
+.auth-page { position: relative; min-height: 100vh; min-height: 100dvh; overflow: hidden; background: var(--auth-sky); }
+.auth-backdrop { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 /* layer 0: page + form */
 .auth-layout { position: relative; z-index: 1; min-height: 100vh; min-height: 100dvh; box-sizing: border-box; max-width: 1360px; margin: 0 auto; padding: 1.25rem 1.25rem 1.75rem; display: flex; flex-direction: column; }
 .auth-top { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
