@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocale } from '../i18n';
-import { evaluate, resultToInput, toOp, type Op } from '../lib/calc';
+import { evaluate, formatResult, resultToInput, toOp, unusableReason, type Op } from '../lib/calc';
 import { parseAmount } from '../lib/format';
 
 const OP_LABEL: Record<Op, string> = { '+': '+', '-': '−', '×': '×', '÷': '÷' };
@@ -15,6 +15,7 @@ export function Calculator({ id, initial, onUse, onClose }: { id: string; initia
   const panel = useRef<HTMLDivElement>(null);
   const result = evaluate(expr);
   const usable = result !== null && parseAmount(resultToInput(result)) !== null;
+  const reason = usable ? null : unusableReason(expr);
   const nf = new Intl.NumberFormat(locale === 'th' ? 'th-TH' : 'en-US', { maximumFractionDigits: 2 });
 
   useEffect(() => {
@@ -91,7 +92,8 @@ export function Calculator({ id, initial, onUse, onClose }: { id: string; initia
     <div ref={panel} id={id} className="calc" role="group" aria-label={t('calc.title')} tabIndex={-1} onKeyDown={onKeyDown}>
       <div className="calc-screen" aria-live="polite">
         <div className="calc-expr">{display || '0'}</div>
-        <div className="calc-result">{result !== null && expr !== resultToInput(result) ? `= ${nf.format(result)}` : ' '}</div>
+        <div className="calc-result">{result !== null && expr !== resultToInput(result) ? `= ${formatResult(result, locale)}` : ' '}</div>
+        {reason && <div className="calc-hint">{t(`calc.reason.${reason}`)}</div>}
       </div>
       <div className="calc-keys">
         {keys.map(({ k, label, cls, aria }) => (

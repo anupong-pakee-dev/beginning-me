@@ -65,3 +65,34 @@ export function evaluate(expr: string): number | null {
 
 /** 1900 → '1900', 12.5 → '12.50': the form the amount input already accepts. */
 export const resultToInput = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(2));
+
+/** Largest amount an amount field takes: ฿999,999,999.99. */
+const MAX_BAHT = 999_999_999.99;
+
+/**
+ * Result for the calculator screen: always 2 decimals unless whole (2,000.50, not 2,000.5),
+ * and a real minus sign (−30) to match the operator shown in the expression.
+ */
+export function formatResult(n: number, locale: 'th' | 'en'): string {
+  const whole = Number.isInteger(n);
+  const s = new Intl.NumberFormat(locale === 'th' ? 'th-TH' : 'en-US', {
+    minimumFractionDigits: whole ? 0 : 2,
+    maximumFractionDigits: whole ? 0 : 2,
+  }).format(Math.abs(n));
+  return n < 0 ? `−${s}` : s;
+}
+
+export type UnusableReason = 'notPositive' | 'tooLarge' | 'divZero';
+
+/** Why "use this amount" is off, or null when the result can go into the field (or nothing to say yet). */
+export function unusableReason(expr: string): UnusableReason | null {
+  const s = expr.replace(/[,\s฿]/g, '');
+  const result = evaluate(s);
+  if (result === null) {
+    // A divisor that is all zeros and already finished (followed by an operator or the end).
+    return /[÷/]0+(\.0*)?(?=$|[+\-−×÷*/xX])/.test(s) && !/[÷/]0+\.$/.test(s) ? 'divZero' : null;
+  }
+  if (result <= 0) return 'notPositive';
+  if (result > MAX_BAHT) return 'tooLarge';
+  return null;
+}

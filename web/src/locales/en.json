@@ -133,7 +133,12 @@
     "multiply": "Times",
     "divide": "Divide by",
     "equals": "Equals",
-    "decimal": "Decimal point"
+    "decimal": "Decimal point",
+    "reason": {
+      "notPositive": "Must be more than 0 to use",
+      "tooLarge": "Over the ฿999,999,999.99 limit",
+      "divZero": "Can't divide by zero"
+    }
   },
   "date": {
     "day": "Day",

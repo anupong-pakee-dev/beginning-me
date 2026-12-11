@@ -408,6 +408,7 @@ input[aria-invalid='true'] { border-color: var(--neg); }
 .calc-screen { text-align: right; font-variant-numeric: tabular-nums; padding: 0.25rem 0.4rem 0.6rem; overflow-wrap: anywhere; }
 .calc-expr { font-size: 1.35rem; font-weight: 700; color: var(--ink); min-height: 1.6em; }
 .calc-result { font-size: 0.95rem; color: var(--muted); }
+.calc-hint { font-size: 0.85rem; font-weight: 600; color: var(--neg); margin-top: 0.15rem; }
 .calc-keys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.4rem; }
 .calc-key {
   font: inherit; font-size: 1.15rem; font-weight: 600; min-height: 46px; border: 1.5px solid var(--line);
