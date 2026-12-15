@@ -48,6 +48,15 @@ class FakeNoteMe implements SsoClient {
     const s = this.sessions.get(sessionId);
     if (s) s.active = false;
   }
+  notes: { id: string; sessionId: string; title: string; body: string }[] = [];
+
+  async createNote(sessionId: string, note: { title: string; body: string }) {
+    if (this.down) throw new Error('ECONNREFUSED');
+    if (!this.sessions.get(sessionId)?.active) throw new Error('note_me /sso/notes → 401');
+    const id = `note-${++this.n}`;
+    this.notes.push({ id, sessionId, ...note });
+    return id;
+  }
 }
 
 const NOK: SsoUser = { id: 'nm-user-1', email: 'nok@example.com', locale: 'en', display_name: 'Nok' };
@@ -81,7 +90,11 @@ describe('sign-in through note_me', () => {
   it('start sends the browser to note_me with client, return address, state and an S256 challenge', async () => {
     ctx = await setup({ sso: new FakeNoteMe() });
     const config = (await new Agent(ctx!.app).get('/auth/config')).body;
-    expect(config.sso).toMatchObject({ provider: 'note_me', accountUrl: 'https://notes.test/#/settings' });
+    expect(config.sso).toMatchObject({
+      provider: 'note_me',
+      appUrl: 'https://notes.test/',
+      accountUrl: 'https://notes.test/#/settings',
+    });
 
     const res = await ctx!.app.inject({ method: 'GET', url: '/api/v1/auth/sso/start' });
     const url = new URL(res.headers.location as string);
@@ -202,5 +215,101 @@ describe('sign-in through note_me', () => {
     await agent.post('/auth/logout');
     expect(fake.revoked).toHaveLength(1);
     expect((await agent.get('/account/me')).status).toBe(401);
+  });
+});
+
+describe('notes attached to entries (note_me ↔ budget)', () => {
+  const SECRET = 's'.repeat(40);
+  const partner = (path: string, body: unknown, auth = { id: 'budget', secret: SECRET }) =>
+    ctx!.app.inject({
+      method: 'POST',
+      url: `/api/v1/partner${path}`,
+      payload: body as object,
+      headers: { authorization: `Bearer ${auth.secret}`, 'x-client-id': auth.id },
+    });
+
+  it('adding an entry with a note makes the note in note_me first and keeps its id', async () => {
+    const fake = new FakeNoteMe();
+    ctx = await setup({ sso: fake });
+    const { agent } = await ssoLogin(fake);
+    const res = await agent.post('/entries', { type: 'expense', name: 'Car repair', amount: 250000, occurred_on: '2026-12-15', note: { body: ' Brakes and oil ' } });
+    expect(res.status).toBe(201);
+    expect(fake.notes).toEqual([{ id: 'note-3', sessionId: 'nm-session-2', title: 'Car repair', body: 'Brakes and oil' }]);
+    expect(res.body.entry.noteId).toBe('note-3');
+    expect((await agent.get('/entries?month=2026-12')).body.entries[0].noteId).toBe('note-3');
+
+    const plain = await agent.post('/entries', { type: 'income', name: 'Salary', amount: 100, occurred_on: '2026-12-01' });
+    expect(plain.body.entry.noteId).toBeNull();
+  });
+
+  it('saves nothing when note_me cannot be reached, so the person can try again', async () => {
+    const fake = new FakeNoteMe();
+    ctx = await setup({ sso: fake });
+    const { agent } = await ssoLogin(fake);
+    fake.down = true;
+    const res = await agent.post('/entries', { type: 'expense', name: 'Taxi', amount: 100, occurred_on: '2026-12-15', note: { body: '' } });
+    expect(res.status).toBe(502);
+    expect(res.body.error.code).toBe('NOTES_UNREACHABLE');
+    expect((await agent.get('/entries?month=2026-12')).body.entries).toEqual([]);
+  });
+
+  it('a note can be attached once to an entry that has none', async () => {
+    const fake = new FakeNoteMe();
+    ctx = await setup({ sso: fake });
+    const { agent } = await ssoLogin(fake);
+    const id = (await agent.post('/entries', { type: 'expense', name: 'Rent', amount: 500000, occurred_on: '2026-12-01' })).body.entry.id;
+    const first = await agent.patch(`/entries/${id}`, { amount: 510000, note: { body: 'December' } });
+    expect(first.status).toBe(200);
+    expect(first.body.entry).toMatchObject({ amount: 510000, noteId: 'note-3' });
+    expect(fake.notes[0]).toMatchObject({ title: 'Rent', body: 'December' });
+    const again = await agent.patch(`/entries/${id}`, { note: { body: 'x' } });
+    expect(again.status).toBe(409);
+    expect(again.body.error.code).toBe('NOTE_ALREADY_LINKED');
+  });
+
+  it('password accounts cannot attach notes, and the partner API does not exist without SSO', async () => {
+    ctx = await setup();
+    const agent = await registered(ctx!.app, 'a@example.com');
+    const res = await agent.post('/entries', { type: 'expense', name: 'X', amount: 100, note: { body: '' } });
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe('NOTES_LINK_UNAVAILABLE');
+    expect((await partner('/entries/by-notes', { subject: 'x', note_ids: [] })).statusCode).toBe(404);
+  });
+
+  it('note_me can add an entry for a note and read back what is attached, with the shared secret only', async () => {
+    const fake = new FakeNoteMe();
+    ctx = await setup({ sso: fake });
+    const { agent } = await ssoLogin(fake);
+    const entry = { subject: NOK.id, note_id: 'n-1', type: 'expense', name: 'Groceries', amount: 4500, occurred_on: '2026-12-14' };
+
+    expect((await partner('/entries', entry, { id: 'budget', secret: 'x'.repeat(40) })).statusCode).toBe(401);
+    expect((await partner('/entries', entry, { id: 'other', secret: SECRET })).statusCode).toBe(401);
+    expect((await partner('/entries', { ...entry, subject: 'nm-nobody' })).json().error.code).toBe('PARTNER_USER_UNKNOWN');
+    expect((await partner('/entries', { ...entry, note_id: '../x' })).statusCode).toBe(400);
+
+    // No cookies and no CSRF header: this is a server-to-server call.
+    const created = await partner('/entries', entry);
+    expect(created.statusCode).toBe(201);
+    const id = created.json().entry.id;
+    expect((await agent.get('/entries?month=2026-12')).body.entries).toMatchObject([{ id, name: 'Groceries', amount: 4500, noteId: 'n-1' }]);
+
+    // Changes made in the budget app show up in the note; deleting here does not delete the note.
+    await agent.patch(`/entries/${id}`, { amount: 5000 });
+    let linked = (await partner('/entries/by-notes', { subject: NOK.id, note_ids: ['n-1', 'n-2'] })).json().entries;
+    expect(linked).toMatchObject([{ id, amount: 5000, deleted: false }]);
+    await agent.del(`/entries/${id}`);
+    linked = (await partner('/entries/by-notes', { subject: NOK.id, note_ids: ['n-1'] })).json().entries;
+    expect(linked).toMatchObject([{ id, deleted: true }]);
+  });
+
+  it("one person's links are never visible to another", async () => {
+    const fake = new FakeNoteMe();
+    ctx = await setup({ sso: fake });
+    await ssoLogin(fake);
+    const other = { ...NOK, id: 'nm-user-2', email: 'other@example.com' };
+    await ssoLogin(fake, other);
+    await partner('/entries', { subject: NOK.id, note_id: 'shared-id', type: 'income', name: 'Mine', amount: 1 });
+    const theirs = (await partner('/entries/by-notes', { subject: other.id, note_ids: ['shared-id'] })).json().entries;
+    expect(theirs).toEqual([]);
   });
 });

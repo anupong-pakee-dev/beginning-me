@@ -58,15 +58,23 @@ function Brand() {
 
 export function Layout() {
   const { t } = useTranslation();
-  const { user, logout } = useAuth();
+  const { user, logout, sso } = useAuth();
   const nav = useNavigate();
-  const links = (className: string, iconSize: number) =>
-    NAV.map((n) => (
+  const links = (className: string, iconSize: number) => [
+    ...NAV.map((n) => (
       <NavLink key={n.to} to={n.to} end={n.end} className={({ isActive }) => (isActive ? `${className} active` : className)}>
         <Icon name={n.icon} size={iconSize} />
         {t(n.key)}
       </NavLink>
-    ));
+    )),
+    // Same account at note_me (single sign-on): switching apps needs no sign-in.
+    sso && (
+      <a key="notes" href={sso.appUrl} className={`${className} app-switch`.trim()} title={t('nav.notesTitle')}>
+        <Icon name="notes" size={iconSize} />
+        {t('nav.notes')}
+      </a>
+    ),
+  ];
 
   return (
     <div className="app">

@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useSearchParams } from 'react-router-dom';
+import { useAuth } from '../auth';
 import { Alert, useErrorText } from '../components/common';
 import { EntryForm, QuickAdd } from '../components/EntryForm';
 import { Icon } from '../components/Icon';
 import { useLocale } from '../i18n';
-import { api, type Entry, type MonthSummary } from '../lib/api';
+import { api, noteUrl, type Entry, type MonthSummary } from '../lib/api';
 import { addMonths, currentMonth, formatDate, formatMoney, formatMonthTitle, todayIso } from '../lib/format';
 
 function SummaryCards({ s, counts }: { s: MonthSummary; counts: { income: number; expense: number } }) {
@@ -47,13 +49,24 @@ function SummaryCards({ s, counts }: { s: MonthSummary; counts: { income: number
   );
 }
 
-function EntryRows({ entries, onEdit, onDelete }: { entries: Entry[]; onEdit(e: Entry): void; onDelete(e: Entry): void }) {
+function EntryRows({
+  entries,
+  focusId,
+  onEdit,
+  onDelete,
+}: {
+  entries: Entry[];
+  focusId?: string | null;
+  onEdit(e: Entry): void;
+  onDelete(e: Entry): void;
+}) {
   const { t } = useTranslation();
   const locale = useLocale();
+  const { sso } = useAuth();
   return (
     <ul className="entries">
       {entries.map((e) => (
-        <li key={e.id} className={`entry entry-${e.type}`}>
+        <li key={e.id} data-entry={e.id} className={`entry entry-${e.type}${e.id === focusId ? ' entry-focus' : ''}`}>
           <span className="entry-icon" aria-hidden="true">
             {e.type === 'income' ? '+' : '−'}
           </span>
@@ -67,6 +80,11 @@ function EntryRows({ entries, onEdit, onDelete }: { entries: Entry[]; onEdit(e: 
             {formatMoney(e.amount, locale)}
           </span>
           <div className="entry-actions">
+            {sso && e.noteId && (
+              <a className="btn icon-btn-sm" href={noteUrl(sso.appUrl, e.noteId)} aria-label={t('dashboard.noteLabel', { name: e.name })} title={t('dashboard.noteLabel', { name: e.name })}>
+                <Icon name="notes" size={16} />
+              </a>
+            )}
             <button type="button" className="btn icon-btn-sm" aria-label={t('dashboard.editLabel', { name: e.name })} onClick={() => onEdit(e)}>
               <Icon name="edit" size={16} />
             </button>
@@ -86,7 +104,13 @@ export function Dashboard() {
   const { t } = useTranslation();
   const locale = useLocale();
   const { error } = useErrorText();
-  const [month, setMonth] = useState(currentMonth());
+  // A link from a note in note_me names the entry's month and the entry to pick out.
+  const [params] = useSearchParams();
+  const [month, setMonth] = useState(() => {
+    const m = params.get('month') ?? '';
+    return /^\d{4}-(0[1-9]|1[0-2])$/.test(m) ? m : currentMonth();
+  });
+  const [focusId] = useState(() => params.get('entry'));
   const [entries, setEntries] = useState<Entry[]>([]);
   const [summary, setSummary] = useState<MonthSummary | null>(null);
   const [loadErr, setLoadErr] = useState<unknown>(null);
@@ -107,6 +131,12 @@ export function Dashboard() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  useEffect(() => {
+    if (!focusId) return;
+    const el = [...document.querySelectorAll<HTMLElement>(`[data-entry="${CSS.escape(focusId)}"]`)].find((x) => x.offsetParent);
+    el?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  }, [focusId, entries]);
 
   async function remove(e: Entry) {
     if (!window.confirm(t('dashboard.confirmDelete', { name: e.name }))) return;
@@ -183,7 +213,7 @@ export function Dashboard() {
                   {filter === 'income' ? t('dashboard.emptyIncome') : filter === 'expense' ? t('dashboard.emptyExpense') : t('dashboard.emptyAll')}
                 </p>
               ) : (
-                <EntryRows entries={filtered} onEdit={edit} onDelete={remove} />
+                <EntryRows entries={filtered} focusId={focusId} onEdit={edit} onDelete={remove} />
               )}
             </section>
           </div>
@@ -195,7 +225,7 @@ export function Dashboard() {
           ].map((g) => (
             <section key={g.title} className="card list-card desktop-lists">
               <h2>{g.title}</h2>
-              {g.list.length === 0 ? <p className="empty">{g.empty}</p> : <EntryRows entries={g.list} onEdit={edit} onDelete={remove} />}
+              {g.list.length === 0 ? <p className="empty">{g.empty}</p> : <EntryRows entries={g.list} focusId={focusId} onEdit={edit} onDelete={remove} />}
             </section>
           ))}
         </div>

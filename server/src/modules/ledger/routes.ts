@@ -13,6 +13,13 @@ import {
 } from '../../shared/validation.js';
 import type { LedgerService } from './service.js';
 
+/** Makes notes in note_me (present only when signing in through note_me). */
+export interface NotesGateway {
+  create(ssoSessionId: string, note: { title: string; body: string }): Promise<string>;
+}
+
+const noteSchema = z.object({ body: z.string({ error: 'FIELD_INVALID' }).max(10_000, { error: 'FIELD_INVALID' }) }).optional();
+
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function entryId(params: unknown): string {
@@ -21,8 +28,15 @@ function entryId(params: unknown): string {
   return id;
 }
 
-export function ledgerRoutes(deps: { ledger: LedgerService; clock: Clock }): FastifyPluginAsync {
-  const { ledger, clock } = deps;
+export function ledgerRoutes(deps: { ledger: LedgerService; clock: Clock; notes?: NotesGateway }): FastifyPluginAsync {
+  const { ledger, clock, notes } = deps;
+
+  /** New note in note_me for an entry: titled like the entry, with the person's details as the body. */
+  async function makeNote(ssoSessionId: string | null | undefined, title: string, body: string): Promise<string> {
+    if (!notes || !ssoSessionId) throw new AppError('NOTES_LINK_UNAVAILABLE');
+    return notes.create(ssoSessionId, { title, body: body.trim() });
+  }
+
   return async (app) => {
     app.get('/entries', async (req) => {
       const { user } = requireUser(req);
@@ -43,14 +57,18 @@ export function ledgerRoutes(deps: { ledger: LedgerService; clock: Clock }): Fas
           name: entryNameSchema,
           amount: amountSchema,
           occurred_on: isoDateSchema.optional(),
+          note: noteSchema,
         }),
         req.body,
       );
+      // The note first: if note_me can't be reached, nothing is saved and the person can retry.
+      const noteId = body.note ? await makeNote(req.ssoSessionId, body.name, body.note.body) : null;
       const entry = await ledger.create(user.id, {
         type: body.type,
         name: body.name,
         amount: body.amount,
         occurredOn: body.occurred_on,
+        noteId,
       });
       return reply.code(201).send({ entry });
     });
@@ -64,15 +82,20 @@ export function ledgerRoutes(deps: { ledger: LedgerService; clock: Clock }): Fas
           name: entryNameSchema.optional(),
           amount: amountSchema.optional(),
           occurred_on: isoDateSchema.optional(),
+          note: noteSchema,
         }),
         req.body,
       );
-      const entry = await ledger.update(user.id, id, {
+      let entry = await ledger.update(user.id, id, {
         type: body.type,
         name: body.name,
         amount: body.amount,
         occurredOn: body.occurred_on,
       });
+      if (body.note) {
+        if (entry.noteId) throw new AppError('NOTE_ALREADY_LINKED');
+        entry = await ledger.attachNote(user.id, id, await makeNote(req.ssoSessionId, entry.name, body.note.body));
+      }
       return { entry };
     });
 

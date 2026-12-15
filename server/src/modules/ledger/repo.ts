@@ -8,11 +8,13 @@ export interface Entry {
   name: string;
   amount: number; // satang
   occurredOn: string; // YYYY-MM-DD (CE)
+  /** The note_me note attached to this entry, if any. */
+  noteId: string | null;
   createdAt: string;
   updatedAt: string;
 }
 
-const COLS = `id, type, name, amount, occurred_on::text AS "occurredOn",
+const COLS = `id, type, name, amount, occurred_on::text AS "occurredOn", note_id AS "noteId",
   created_at AS "createdAt", updated_at AS "updatedAt"`;
 
 function map(r: Entry): Entry {
@@ -53,13 +55,37 @@ export class LedgerRepo {
         return rows[0] && map(rows[0]);
       },
 
-      async create(e: { type: EntryType; name: string; amount: number; occurredOn: string }): Promise<Entry> {
+      async create(e: { type: EntryType; name: string; amount: number; occurredOn: string; noteId?: string | null }): Promise<Entry> {
         const rows = await db.query<Entry>(
-          `INSERT INTO entries (user_id, type, name, amount, occurred_on) VALUES ($1, $2, $3, $4, $5)
+          `INSERT INTO entries (user_id, type, name, amount, occurred_on, note_id) VALUES ($1, $2, $3, $4, $5, $6)
            RETURNING ${COLS}`,
-          [userId, e.type, e.name, e.amount, e.occurredOn],
+          [userId, e.type, e.name, e.amount, e.occurredOn, e.noteId ?? null],
         );
         return map(rows[0]);
+      },
+
+      /** Attaches a note to an entry that has none yet. */
+      async attachNote(id: string, noteId: string, now: Date): Promise<Entry | undefined> {
+        const rows = await db.query<Entry>(
+          `UPDATE entries SET note_id = $3, updated_at = $4
+           WHERE user_id = $1 AND id = $2 AND deleted_at IS NULL AND note_id IS NULL
+           RETURNING ${COLS}`,
+          [userId, id, noteId, now],
+        );
+        return rows[0] && map(rows[0]);
+      },
+
+      /** Entries attached to these notes, deleted ones included so the note can say so. */
+      async byNotes(noteIds: string[]): Promise<(Entry & { deleted: boolean })[]> {
+        if (!noteIds.length) return [];
+        const rows = await db.query<Entry & { deleted: boolean }>(
+          `SELECT ${COLS}, deleted_at IS NOT NULL AS deleted FROM entries
+           WHERE user_id = $1 AND note_id = ANY($2::text[])
+           ORDER BY occurred_on DESC, created_at DESC
+           LIMIT 200`,
+          [userId, noteIds],
+        );
+        return rows.map((r) => ({ ...map(r), deleted: !!r.deleted }));
       },
 
       async update(

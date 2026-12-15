@@ -45,6 +45,8 @@ export function authRoutes(deps: {
       sso: sso
         ? {
             provider: 'note_me',
+            /** note_me's notes page, for the app switcher. */
+            appUrl: `${sso.config.issuer}/`,
             accountUrl: `${sso.config.issuer}/#/settings`,
             registerUrl: `${sso.config.issuer}/register`,
             forgotUrl: `${sso.config.issuer}/forgot-password`,

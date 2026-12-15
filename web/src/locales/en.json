@@ -9,7 +9,9 @@
     "logout": "Sign out",
     "main": "Main menu",
     "sakura": "Sakura",
-    "savings": "Savings"
+    "savings": "Savings",
+    "notes": "Notes",
+    "notesTitle": "Go to the note_me notes app (same account)"
   },
   "lang": {
     "label": "Language",
@@ -111,7 +113,8 @@
     "monthNav": "Choose month",
     "filter": "Entry type",
     "all": "All",
-    "emptyAll": "No entries this month yet"
+    "emptyAll": "No entries this month yet",
+    "noteLabel": "Open the note for {{name}}"
   },
   "entry": {
     "addTitle": "Add entry",
@@ -126,7 +129,12 @@
     "yesterday": "Yesterday",
     "quickDate": "Quick date",
     "quickAdd": "Quick add",
-    "quickAddHint": "Press Enter to save; the form clears for the next entry."
+    "quickAddHint": "Press Enter to save; the form clears for the next entry.",
+    "attachNote": "Attach a note in note_me",
+    "noteBody": "Note details (optional)",
+    "noteBodyPlaceholder": "e.g. shop, warranty, why you paid",
+    "noteHint": "The note is titled with this entry's name; open or add to it in note_me",
+    "openNote": "Open the note in note_me"
   },
   "calc": {
     "title": "Calculator",

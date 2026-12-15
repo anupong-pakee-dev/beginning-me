@@ -18,7 +18,7 @@ export class LedgerService {
 
   async create(
     userId: string,
-    input: { type: EntryType; name: string; amount: number; occurredOn?: string },
+    input: { type: EntryType; name: string; amount: number; occurredOn?: string; noteId?: string | null },
   ): Promise<Entry> {
     const entry = await this.d.repo.forUser(userId).create({
       ...input,
@@ -43,6 +43,22 @@ export class LedgerService {
     if (!entry) throw new AppError('NOT_FOUND');
     await this.d.events.emit('entry.updated', { userId, entryId: id });
     return entry;
+  }
+
+  get(userId: string, id: string): Promise<Entry | undefined> {
+    return this.d.repo.forUser(userId).get(id);
+  }
+
+  async attachNote(userId: string, id: string, noteId: string): Promise<Entry> {
+    const entry = await this.d.repo.forUser(userId).attachNote(id, noteId, this.d.clock.now());
+    if (!entry) throw new AppError('NOTE_ALREADY_LINKED');
+    await this.d.events.emit('entry.updated', { userId, entryId: id });
+    return entry;
+  }
+
+  /** Entries attached to note_me notes (for the note's "budget" panel). */
+  byNotes(userId: string, noteIds: string[]) {
+    return this.d.repo.forUser(userId).byNotes(noteIds);
   }
 
   async remove(userId: string, id: string): Promise<void> {

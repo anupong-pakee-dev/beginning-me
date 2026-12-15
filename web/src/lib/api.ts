@@ -13,7 +13,7 @@ export interface User {
 
 /** How people sign in here: null = this app's own email + password; otherwise through note_me. */
 export interface AuthConfig {
-  sso: { provider: 'note_me'; accountUrl: string; registerUrl: string; forgotUrl: string } | null;
+  sso: { provider: 'note_me'; appUrl: string; accountUrl: string; registerUrl: string; forgotUrl: string } | null;
 }
 
 /** Full-page address that starts sign-in at note_me and comes back to `next`. */
@@ -27,7 +27,12 @@ export interface Entry {
   name: string;
   amount: number;
   occurredOn: string;
+  /** The note_me note attached to this entry. */
+  noteId: string | null;
 }
+
+/** Where a note_me note opens (the note_me app keeps the note in its own hash route). */
+export const noteUrl = (appUrl: string, noteId: string) => `${appUrl.replace(/#.*$/, '')}#/note/${encodeURIComponent(noteId)}`;
 
 export interface MonthSummary {
   month: string;
@@ -140,9 +145,10 @@ export const api = {
     request<{ ok: true }>('POST', '/account/change-password', { currentPassword, newPassword }),
   // ledger
   entries: (month: string) => request<{ month: string; entries: Entry[] }>('GET', `/entries?month=${month}`),
-  createEntry: (b: { type: EntryType; name: string; amount: number; occurred_on: string }) =>
+  /** `note` makes a new note in note_me and attaches it (single sign-on only). */
+  createEntry: (b: { type: EntryType; name: string; amount: number; occurred_on: string; note?: { body: string } }) =>
     request<{ entry: Entry }>('POST', '/entries', b),
-  updateEntry: (id: string, b: Partial<{ type: EntryType; name: string; amount: number; occurred_on: string }>) =>
+  updateEntry: (id: string, b: Partial<{ type: EntryType; name: string; amount: number; occurred_on: string; note: { body: string } }>) =>
     request<{ entry: Entry }>('PATCH', `/entries/${id}`, b),
   deleteEntry: (id: string) => request<{ ok: true }>('DELETE', `/entries/${id}`),
   // reports

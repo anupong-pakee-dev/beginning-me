@@ -127,4 +127,16 @@ export const migrations: Migration[] = [
       ALTER TABLE users DROP COLUMN IF EXISTS sso_subject;
     `,
   },
+  {
+    id: '005_note_links',
+    up: `
+      -- The note_me note attached to an entry (either side may start the link).
+      ALTER TABLE entries ADD COLUMN note_id text;
+      CREATE INDEX entries_note_idx ON entries (user_id, note_id) WHERE note_id IS NOT NULL;
+    `,
+    down: `
+      DROP INDEX IF EXISTS entries_note_idx;
+      ALTER TABLE entries DROP COLUMN IF EXISTS note_id;
+    `,
+  },
 ];

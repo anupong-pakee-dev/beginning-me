@@ -26,6 +26,7 @@ import { reportsRoutes } from './modules/reports/routes.js';
 import { SavingsRepo } from './modules/savings/repo.js';
 import { SavingsService } from './modules/savings/service.js';
 import { savingsRoutes } from './modules/savings/routes.js';
+import { PARTNER_PREFIX, partnerRoutes } from './modules/partner/routes.js';
 
 export interface AppDeps {
   config: Config;
@@ -100,6 +101,8 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     if (!req.url.startsWith('/api/')) return;
 
     // CSRF: double-submit cookie. Every state-changing API call must echo the cookie in a header.
+    // Calls from note_me's server carry the shared client secret instead of cookies (see partner routes).
+    if (req.url.startsWith(PARTNER_PREFIX + '/')) return;
     if (!SAFE_METHODS.has(req.method)) {
       const cookieToken = req.cookies[CSRF_COOKIE];
       const headerToken = req.headers[CSRF_HEADER];
@@ -112,6 +115,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     if (session) {
       req.user = session.user;
       req.sessionId = session.sessionId;
+      req.ssoSessionId = session.ssoSessionId;
       req.locale = session.user.locale;
     }
   });
@@ -158,7 +162,25 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     { prefix: '/api/v1/auth' },
   );
   await app.register(accountRoutes({ auth, limiter, flags }), { prefix: '/api/v1/account' });
-  await app.register(ledgerRoutes({ ledger, clock }), { prefix: '/api/v1' });
+  // Notes attached to entries live in note_me; only note_me sign-ins can make them.
+  const notes = ssoClient
+    ? {
+        async create(ssoSessionId: string, note: { title: string; body: string }) {
+          try {
+            return await ssoClient.createNote(ssoSessionId, note);
+          } catch (err) {
+            app.log.warn({ err }, 'note_me note create failed');
+            throw new AppError('NOTES_UNREACHABLE');
+          }
+        },
+      }
+    : undefined;
+  await app.register(ledgerRoutes({ ledger, clock, notes }), { prefix: '/api/v1' });
+  if (config.sso) {
+    await app.register(partnerRoutes({ ledger, auth, clientId: config.sso.clientId, secret: config.sso.clientSecret }), {
+      prefix: PARTNER_PREFIX,
+    });
+  }
   await app.register(reportsRoutes({ reports, clock }), { prefix: '/api/v1/reports' });
   await app.register(savingsRoutes({ savings }), { prefix: '/api/v1/savings' });
 

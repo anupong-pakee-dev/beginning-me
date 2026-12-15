@@ -16,6 +16,8 @@ declare module 'fastify' {
   interface FastifyRequest {
     user?: PublicUser;
     sessionId?: string;
+    /** The note_me session behind this sign-in (single sign-on only). */
+    ssoSessionId?: string | null;
     locale: Locale;
   }
 }

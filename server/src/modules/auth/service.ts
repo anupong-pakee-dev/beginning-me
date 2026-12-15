@@ -95,6 +95,11 @@ export class AuthService {
     return { user: toPublicUser(user), sessionToken: await this.startSession(user.id, userAgent, grant.sessionId) };
   }
 
+  /** The budget account linked to a note_me account, for calls from note_me's server. */
+  async userIdForSsoSubject(subject: string): Promise<string | undefined> {
+    return (await this.d.repo.findUserBySsoSubject(subject))?.id;
+  }
+
   private async issueToken(user: UserRow, purpose: 'verify_email' | 'reset_password') {
     const token = randomToken();
     const ttl = purpose === 'verify_email' ? VERIFY_TOKEN_TTL_MS : RESET_TOKEN_TTL_MS;
@@ -148,7 +153,9 @@ export class AuthService {
     }
   }
 
-  async authenticate(sessionToken: string | undefined): Promise<{ user: PublicUser; sessionId: string } | undefined> {
+  async authenticate(
+    sessionToken: string | undefined,
+  ): Promise<{ user: PublicUser; sessionId: string; ssoSessionId: string | null } | undefined> {
     if (!sessionToken) return undefined;
     const session = await this.d.repo.findSession(sha256(sessionToken), this.now());
     if (!session) return undefined;
@@ -175,7 +182,7 @@ export class AuthService {
         }
       }
     }
-    return { user: toPublicUser(user), sessionId: session.sessionId };
+    return { user: toPublicUser(user), sessionId: session.sessionId, ssoSessionId: session.ssoSessionId };
   }
 
   async verifyEmail(token: string): Promise<void> {

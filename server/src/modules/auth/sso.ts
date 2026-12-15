@@ -23,6 +23,8 @@ export interface SsoClient {
   check(sessionId: string): Promise<{ active: true; user: SsoUser } | { active: false }>;
   /** Ends the note_me session that belongs to this sign-in. */
   revoke(sessionId: string): Promise<void>;
+  /** Creates a note in the person's note_me account and returns its id. */
+  createNote(sessionId: string, note: { title: string; body: string }): Promise<string>;
 }
 
 export class SsoError extends Error {}
@@ -75,5 +77,10 @@ export class HttpSsoClient implements SsoClient {
 
   async revoke(sessionId: string): Promise<void> {
     await this.post('/sso/revoke', { session_id: sessionId });
+  }
+
+  async createNote(sessionId: string, note: { title: string; body: string }): Promise<string> {
+    const r = await this.post<{ note_id: string }>('/sso/notes', { session_id: sessionId, title: note.title, body: note.body });
+    return r.note_id;
   }
 }

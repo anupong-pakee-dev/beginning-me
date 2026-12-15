@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { api, ApiError, type Entry, type EntryType } from '../lib/api';
+import { api, ApiError, noteUrl, type Entry, type EntryType } from '../lib/api';
+import { useAuth } from '../auth';
 import { addDays, amountToInput, parseAmount, todayIso } from '../lib/format';
 import { Alert, Field, useErrorText } from './common';
 import { DateField } from './DateField';
@@ -33,6 +34,11 @@ function EntryFields({
   const [amountErr, setAmountErr] = useState<string>();
   const [pending, setPending] = useState(false);
   const nameRef = useRef<HTMLInputElement>(null);
+  // With note_me sign-in, an entry can get a note there for its details (receipt, warranty, why…).
+  const { sso } = useAuth();
+  const [withNote, setWithNote] = useState(false);
+  const [noteBody, setNoteBody] = useState('');
+  const canAttach = !!sso && !entry?.noteId;
 
   // Follow the month being browsed until the user picks a date themselves.
   useEffect(() => {
@@ -50,11 +56,13 @@ function EntryFields({
     }
     setPending(true);
     try {
-      const body = { type, name: name.trim(), amount: satang, occurred_on: date };
+      const body = { type, name: name.trim(), amount: satang, occurred_on: date, ...(canAttach && withNote ? { note: { body: noteBody } } : {}) };
       const res = entry ? await api.updateEntry(entry.id, body) : await api.createEntry(body);
       if (resetAfterSave) {
         setName('');
         setAmount('');
+        setWithNote(false);
+        setNoteBody('');
         nameRef.current?.focus();
       }
       onSaved(res.entry);
@@ -98,6 +106,36 @@ function EntryFields({
       </div>
       <DateField id={`${idPrefix}-date`} value={date} onChange={setDate} />
       {field(err, 'occurred_on') && <small className="field-error">{field(err, 'occurred_on')}</small>}
+
+      {canAttach && (
+        <div className="note-attach">
+          <label className="check-row">
+            <input type="checkbox" checked={withNote} onChange={(e) => setWithNote(e.target.checked)} />
+            <Icon name="notes" size={18} />
+            {t('entry.attachNote')}
+          </label>
+          {withNote && (
+            <div className="field">
+              <label htmlFor={`${idPrefix}-note`}>{t('entry.noteBody')}</label>
+              <textarea
+                id={`${idPrefix}-note`}
+                rows={3}
+                maxLength={10000}
+                placeholder={t('entry.noteBodyPlaceholder')}
+                value={noteBody}
+                onChange={(e) => setNoteBody(e.target.value)}
+              />
+              <small className="hint">{t('entry.noteHint')}</small>
+            </div>
+          )}
+        </div>
+      )}
+      {sso && entry?.noteId && (
+        <a className="btn btn-ghost note-open" href={noteUrl(sso.appUrl, entry.noteId)}>
+          <Icon name="notes" size={18} />
+          {t('entry.openNote')}
+        </a>
+      )}
 
       <div className="modal-actions" style={onCancel ? undefined : { gridTemplateColumns: '1fr' }}>
         {onCancel && (
