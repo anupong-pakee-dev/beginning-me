@@ -35,7 +35,7 @@ export function Settings() {
   const { t } = useTranslation();
   const locale = useLocale();
   const { error, field } = useErrorText();
-  const { user, logout } = useAuth();
+  const { user, logout, sso } = useAuth();
   const nav = useNavigate();
   const [current, setCurrent] = useState('');
   const [next, setNext] = useState('');
@@ -117,23 +117,35 @@ export function Settings() {
         </div>
 
         <div className="settings-col">
-          <section className="card">
-            <h2>{t('settings.changePassword')}</h2>
-            <form onSubmit={pw.onSubmit} noValidate>
-              {changed && <Alert kind="success">{t('settings.passwordChanged')}</Alert>}
-              {!!pw.err && !pwFieldErr && <Alert>{error(pw.err)}</Alert>}
-              <Field label={t('settings.currentPassword')} name="currentPassword" type="password" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} error={field(pw.err, 'currentPassword')} />
-              <div className="pw-pair">
-                <Field label={t('settings.newPassword')} name="newPassword" type="password" autoComplete="new-password" minLength={8} hint={t('auth.passwordHint')} value={next} onChange={(e) => setNext(e.target.value)} error={field(pw.err, 'newPassword')} />
-                <Field label={t('settings.confirmPassword')} name="confirmPassword" type="password" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} error={mismatch ? t('settings.mismatch') : undefined} />
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-                <button className="btn btn-primary" disabled={pw.pending}>
-                  {t('settings.savePassword')}
-                </button>
-              </div>
-            </form>
-          </section>
+          {sso ? (
+            <section className="card">
+              <h2>{t('settings.ssoTitle')}</h2>
+              <p className="muted" style={{ marginTop: 0 }}>
+                {t('settings.ssoBody')}
+              </p>
+              <a className="btn" href={sso.accountUrl} target="_blank" rel="noopener">
+                {t('settings.ssoOpen')}
+              </a>
+            </section>
+          ) : (
+            <section className="card">
+              <h2>{t('settings.changePassword')}</h2>
+              <form onSubmit={pw.onSubmit} noValidate>
+                {changed && <Alert kind="success">{t('settings.passwordChanged')}</Alert>}
+                {!!pw.err && !pwFieldErr && <Alert>{error(pw.err)}</Alert>}
+                <Field label={t('settings.currentPassword')} name="currentPassword" type="password" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} error={field(pw.err, 'currentPassword')} />
+                <div className="pw-pair">
+                  <Field label={t('settings.newPassword')} name="newPassword" type="password" autoComplete="new-password" minLength={8} hint={t('auth.passwordHint')} value={next} onChange={(e) => setNext(e.target.value)} error={field(pw.err, 'newPassword')} />
+                  <Field label={t('settings.confirmPassword')} name="confirmPassword" type="password" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} error={mismatch ? t('settings.mismatch') : undefined} />
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                  <button className="btn btn-primary" disabled={pw.pending}>
+                    {t('settings.savePassword')}
+                  </button>
+                </div>
+              </form>
+            </section>
+          )}
 
           <section className="card">
             <h2>{t('nav.logout')}</h2>

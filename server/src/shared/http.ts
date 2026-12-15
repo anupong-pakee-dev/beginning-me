@@ -20,7 +20,8 @@ declare module 'fastify' {
   }
 }
 
-export const SESSION_COOKIE = 'sid';
+/** Not plain "sid": note_me uses that name, and both apps share the cookie jar on localhost. */
+export const SESSION_COOKIE = 'budget_sid';
 export const CSRF_COOKIE = 'csrf_token';
 export const CSRF_HEADER = 'x-csrf-token';
 

@@ -24,6 +24,38 @@ export interface Config {
   featureFlags: Record<string, boolean>;
   /** Built frontend (web/dist). Served by the API server when present. */
   webDistDir?: string;
+  /** Sign in with a note_me account (single sign-on). Null = this app's own email + password sign-in. */
+  sso: SsoConfig | null;
+}
+
+export interface SsoConfig {
+  /** note_me's public address, where the browser is sent to sign in (e.g. https://notes.example.com). */
+  issuer: string;
+  /** Address this server uses to reach note_me's API; defaults to `issuer`. */
+  internalUrl: string;
+  clientId: string;
+  clientSecret: string;
+  /** Must be listed in note_me's SSO_REDIRECT_URIS exactly. */
+  redirectUri: string;
+  /** How often (seconds) a signed-in session is re-checked with note_me. */
+  checkIntervalSec: number;
+}
+
+function loadSso(env: NodeJS.ProcessEnv, appUrl: string): SsoConfig | null {
+  const issuer = env.SSO_ISSUER?.trim().replace(/\/+$/, '');
+  if (!issuer) return null;
+  new URL(issuer); // throws on a malformed address
+  const clientId = env.SSO_CLIENT_ID?.trim() || 'budget';
+  const clientSecret = env.SSO_CLIENT_SECRET ?? '';
+  if (clientSecret.length < 32) throw new Error('SSO_CLIENT_SECRET must be at least 32 characters when SSO_ISSUER is set');
+  return {
+    issuer,
+    internalUrl: (env.SSO_INTERNAL_URL?.trim() || issuer).replace(/\/+$/, ''),
+    clientId,
+    clientSecret,
+    redirectUri: `${appUrl}/api/v1/auth/sso/callback`,
+    checkIntervalSec: Number(env.SSO_CHECK_SECONDS ?? 300),
+  };
 }
 
 function bool(v: string | undefined, fallback: boolean): boolean {
@@ -45,11 +77,12 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const appEnv = (env.NODE_ENV as AppEnv) || 'development';
   const isProd = appEnv === 'production';
   const provider = (env.EMAIL_PROVIDER as Config['email']['provider']) || 'console';
+  const appUrl = (env.APP_URL ?? 'http://localhost:5173').replace(/\/$/, '');
   return {
     env: appEnv,
     port: Number(env.PORT ?? 3000),
     host: env.HOST ?? (isProd ? '0.0.0.0' : '127.0.0.1'),
-    appUrl: (env.APP_URL ?? 'http://localhost:5173').replace(/\/$/, ''),
+    appUrl,
     databaseUrl: env.DATABASE_URL || undefined,
     pgliteDir: env.PGLITE_DIR ?? path.resolve('data', 'pglite'),
     cookieSecure: bool(env.COOKIE_SECURE, isProd),
@@ -63,5 +96,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     rateLimitEnabled: bool(env.RATE_LIMIT_ENABLED, true),
     featureFlags: parseFeatureFlags(env.FEATURE_FLAGS),
     webDistDir: env.WEB_DIST_DIR ?? path.resolve('..', 'web', 'dist'),
+    sso: loadSso(env, appUrl),
   };
 }

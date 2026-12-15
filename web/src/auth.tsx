@@ -1,10 +1,14 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
-import { api, ApiError, type User } from './lib/api';
+import { api, ApiError, type AuthConfig, type User } from './lib/api';
 import { applyLocale } from './i18n';
 
 interface AuthState {
   user: User | null;
   loading: boolean;
+  /** Set when sign-in goes through note_me. */
+  sso: AuthConfig['sso'];
+  /** True after "sign out" on this page: don't sign straight back in through note_me. */
+  signedOut: boolean;
   setUser(u: User | null): void;
   refresh(): Promise<void>;
   logout(): Promise<void>;
@@ -15,6 +19,8 @@ const Ctx = createContext<AuthState | null>(null);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUserState] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
+  const [sso, setSso] = useState<AuthConfig['sso'] | undefined>(undefined);
+  const [signedOut, setSignedOut] = useState(false);
 
   const setUser = useCallback((u: User | null) => {
     setUserState(u);
@@ -34,14 +40,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logout = useCallback(async () => {
     await api.logout().catch(() => {});
+    setSignedOut(true);
     setUserState(null);
   }, []);
 
   useEffect(() => {
     refresh().catch(() => setLoading(false));
+    api
+      .authConfig()
+      .then((c) => setSso(c.sso))
+      .catch(() => setSso(null));
   }, [refresh]);
 
-  return <Ctx.Provider value={{ user, loading, setUser, refresh, logout }}>{children}</Ctx.Provider>;
+  return (
+    <Ctx.Provider value={{ user, loading: loading || sso === undefined, sso: sso ?? null, signedOut, setUser, refresh, logout }}>
+      {children}
+    </Ctx.Provider>
+  );
 }
 
 export function useAuth(): AuthState {

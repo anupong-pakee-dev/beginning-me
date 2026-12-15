@@ -8,7 +8,7 @@ import { Icon } from '../components/Icon';
 import { PetalRain } from '../components/PetalRain';
 import { SiteFooter } from '../components/SiteFooter';
 import { useLocale } from '../i18n';
-import { api, ApiError } from '../lib/api';
+import { api, ApiError, ssoStartUrl } from '../lib/api';
 
 function AuthShell({ title, subtitle, children, seed }: { title: string; subtitle?: string; children: ReactNode; seed?: number }) {
   const { t } = useTranslation();
@@ -70,7 +70,27 @@ function FormError({ err, fields }: { err: unknown; fields: string[] }) {
   return <Alert>{error(err)}</Alert>;
 }
 
+/** Sign-in through note_me: one button; sign-up and password reset also happen there. */
+function SsoLoginPage() {
+  const { t } = useTranslation();
+  const [params] = useSearchParams();
+  return (
+    <AuthShell title={t('auth.login.welcome')} subtitle={t('auth.sso.subtitle')}>
+      {params.get('sso_error') && <Alert>{t('auth.sso.error')}</Alert>}
+      <a className="btn btn-primary btn-block" href={ssoStartUrl('/')}>
+        {t('auth.sso.button')}
+      </a>
+      <p className="auth-links">{t('auth.sso.hint')}</p>
+    </AuthShell>
+  );
+}
+
 export function LoginPage() {
+  const { sso } = useAuth();
+  return sso ? <SsoLoginPage /> : <PasswordLoginPage />;
+}
+
+function PasswordLoginPage() {
   const { t } = useTranslation();
   const locale = useLocale();
   const { setUser } = useAuth();

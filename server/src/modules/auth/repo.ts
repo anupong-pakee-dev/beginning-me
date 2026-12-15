@@ -10,12 +10,23 @@ export interface UserRow {
   emailVerifiedAt: Date | null;
   settings: Record<string, unknown>;
   createdAt: Date;
+  ssoSubject: string | null;
 }
+
+export interface SessionRow {
+  sessionId: string;
+  userId: string;
+  ssoSessionId: string | null;
+  ssoCheckedAt: Date | null;
+}
+
+/** Stored as the password of accounts made through note_me: never matches (it is not an argon2 hash). */
+export const NO_PASSWORD = '!sso';
 
 export type TokenPurpose = 'verify_email' | 'reset_password';
 
 const USER_COLS = `id, email, password_hash AS "passwordHash", locale,
-  email_verified_at AS "emailVerifiedAt", settings, created_at AS "createdAt"`;
+  email_verified_at AS "emailVerifiedAt", settings, created_at AS "createdAt", sso_subject AS "ssoSubject"`;
 
 export class AuthRepo {
   constructor(private db: Db) {}
@@ -32,6 +43,43 @@ export class AuthRepo {
     const rows = await this.db.query<UserRow>(
       `SELECT ${USER_COLS} FROM users WHERE id = $1 AND deleted_at IS NULL`,
       [id],
+    );
+    return rows[0];
+  }
+
+  async findUserBySsoSubject(subject: string): Promise<UserRow | undefined> {
+    const rows = await this.db.query<UserRow>(
+      `SELECT ${USER_COLS} FROM users WHERE sso_subject = $1 AND deleted_at IS NULL`,
+      [subject],
+    );
+    return rows[0];
+  }
+
+  /** Links an account to its note_me account; the email is confirmed by note_me. */
+  async linkSso(id: string, subject: string, now: Date): Promise<UserRow | undefined> {
+    const rows = await this.db.query<UserRow>(
+      `UPDATE users SET sso_subject = $2, email_verified_at = COALESCE(email_verified_at, $3), updated_at = $3
+       WHERE id = $1 AND deleted_at IS NULL RETURNING ${USER_COLS}`,
+      [id, subject, now],
+    );
+    return rows[0];
+  }
+
+  /** Follows an email change made at note_me. */
+  async updateEmail(id: string, email: string, now: Date): Promise<UserRow | undefined> {
+    const rows = await this.db.query<UserRow>(
+      `UPDATE users SET email = $2, email_verified_at = $3, updated_at = $3
+       WHERE id = $1 AND deleted_at IS NULL RETURNING ${USER_COLS}`,
+      [id, email, now],
+    );
+    return rows[0];
+  }
+
+  async createSsoUser(u: { email: string; locale: Locale; subject: string }, now: Date): Promise<UserRow> {
+    const rows = await this.db.query<UserRow>(
+      `INSERT INTO users (email, password_hash, locale, email_verified_at, sso_subject)
+       VALUES ($1, $2, $3, $4, $5) RETURNING ${USER_COLS}`,
+      [u.email, NO_PASSWORD, u.locale, now, u.subject],
     );
     return rows[0];
   }
@@ -92,21 +140,29 @@ export class AuthRepo {
 
   // ── sessions ────────────────────────────────────────────
 
-  async createSession(userId: string, tokenHash: string, expiresAt: Date, userAgent?: string) {
+  async createSession(userId: string, tokenHash: string, expiresAt: Date, userAgent?: string, sso?: { sessionId: string; checkedAt: Date }) {
     await this.db.query(
-      'INSERT INTO sessions (user_id, token_hash, expires_at, user_agent) VALUES ($1, $2, $3, $4)',
-      [userId, tokenHash, expiresAt, userAgent?.slice(0, 300) ?? null],
+      'INSERT INTO sessions (user_id, token_hash, expires_at, user_agent, sso_session_id, sso_checked_at) VALUES ($1, $2, $3, $4, $5, $6)',
+      [userId, tokenHash, expiresAt, userAgent?.slice(0, 300) ?? null, sso?.sessionId ?? null, sso?.checkedAt ?? null],
     );
   }
 
-  async findSession(tokenHash: string, now: Date): Promise<{ sessionId: string; userId: string } | undefined> {
-    const rows = await this.db.query<{ sessionId: string; userId: string }>(
-      `SELECT s.id AS "sessionId", s.user_id AS "userId"
+  async findSession(tokenHash: string, now: Date): Promise<SessionRow | undefined> {
+    const rows = await this.db.query<SessionRow>(
+      `SELECT s.id AS "sessionId", s.user_id AS "userId", s.sso_session_id AS "ssoSessionId", s.sso_checked_at AS "ssoCheckedAt"
        FROM sessions s JOIN users u ON u.id = s.user_id AND u.deleted_at IS NULL
        WHERE s.token_hash = $1 AND s.revoked_at IS NULL AND s.expires_at > $2`,
       [tokenHash, now],
     );
     return rows[0];
+  }
+
+  async markSsoChecked(sessionId: string, now: Date) {
+    await this.db.query('UPDATE sessions SET sso_checked_at = $2 WHERE id = $1', [sessionId, now]);
+  }
+
+  async revokeSessionById(sessionId: string, now: Date) {
+    await this.db.query('UPDATE sessions SET revoked_at = $2 WHERE id = $1 AND revoked_at IS NULL', [sessionId, now]);
   }
 
   async revokeSession(tokenHash: string, now: Date) {

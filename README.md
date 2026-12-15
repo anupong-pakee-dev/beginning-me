@@ -21,7 +21,7 @@ npm run dev
 | คำสั่ง | ทำอะไร |
 |---|---|
 | `npm run dev` | รัน API + เว็บพร้อมกัน |
-| `npm test` | ทดสอบทั้งหมด (server 35 ข้อ + web 7 ข้อ) |
+| `npm test` | ทดสอบทั้งหมด (server 60 ข้อ + web 27 ข้อ) |
 | `npm run build` | build เว็บ (`web/dist`) และ API (`server/dist`) |
 | `npm start` | รัน API แบบ production — เสิร์ฟหน้าเว็บจาก `web/dist` ด้วย |
 | `npm run migrate` | รัน migration · `npm run migrate:down -w server` ย้อน 1 ขั้น |
@@ -32,6 +32,37 @@ npm run dev
 2. `npm run build` แล้ว `npm start`
 3. วางหลัง reverse proxy ที่ทำ HTTPS (ตั้ง `TRUST_PROXY=true`) — cookie เป็น `Secure` อัตโนมัติใน production และมี HSTS/CSP
 
+## เข้าสู่ระบบด้วยบัญชี note_me (SSO)
+
+ตั้งค่าได้ให้ใช้บัญชีเดียวกับ [note_me](../note_me) — สมัคร/ยืนยันอีเมล/ลืมรหัส/เปลี่ยนรหัส ทำที่ note_me ทั้งหมด ถ้าไม่ตั้ง `SSO_ISSUER` ระบบใช้อีเมล + รหัสผ่านของตัวเองเหมือนเดิม
+
+- เปิดหน้าใดก็ได้ตอนยังไม่ได้เข้าสู่ระบบ → ไปหน้า note_me (ถ้าเข้า note_me ค้างไว้แล้ว จะกลับมาทันทีโดยไม่ต้องพิมพ์รหัส)
+- เข้าครั้งแรก: ถ้ามีบัญชีที่อีเมลตรงกันอยู่แล้ว จะผูกกับบัญชีนั้น ข้อมูลเดิมอยู่ครบ ถ้าไม่มีจะสร้างใหม่
+- แอปนี้ขึ้นเป็นอุปกรณ์ "งบประมาณ · …" ในหน้าตั้งค่าของ note_me — สั่งออกจากระบบตรงนั้น, เปลี่ยนรหัส, ถูกระงับ หรือลบบัญชีที่ note_me จะออกจากแอปนี้ภายใน `SSO_CHECK_SECONDS` (ค่าเริ่มต้น 5 นาที)
+- ออกจากระบบที่แอปนี้ จะยกเลิก session ของแอปนี้ที่ note_me ด้วย แต่ไม่ออกจาก note_me
+- ถ้า note_me ติดต่อไม่ได้ คนที่เข้าอยู่แล้วยังใช้ต่อได้ (ตรวจซ้ำคำขอถัดไป) แต่เข้าสู่ระบบใหม่ไม่ได้จนกว่า note_me จะกลับมา
+
+**ตั้งค่าตอนพัฒนา (เครื่องเดียว)** — note_me ใช้ API 3001 + เว็บ 5174 ส่วนแอปนี้ใช้ 3000 + 5173 สร้างรหัสลับร่วมด้วย `node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"`
+
+`note_me/.env`
+```
+PORT=3001
+APP_URL=http://localhost:5174
+SSO_CLIENT_ID=budget
+SSO_CLIENT_SECRET=<รหัสลับร่วม>
+SSO_CLIENT_NAME=งบประมาณ
+SSO_REDIRECT_URIS=http://localhost:5173/api/v1/auth/sso/callback
+```
+
+`beginning_me/server/.env`
+```
+SSO_ISSUER=http://localhost:5174
+SSO_CLIENT_ID=budget
+SSO_CLIENT_SECRET=<รหัสลับร่วม>
+```
+
+**Production:** `SSO_ISSUER` = โดเมนของ note_me, `SSO_REDIRECT_URIS` = `https://<โดเมนแอปนี้>/api/v1/auth/sso/callback` ใช้คนละโดเมนหรือ subdomain ก็ได้ (คุกกี้ไม่ต้องแชร์กัน)
+
 ## โครงสร้าง
 
 ```
@@ -39,6 +70,7 @@ server/src
   app.ts                  ประกอบระบบ: hooks (CSRF, session, locale), error handler, routes
   modules/
     auth/      repo · service · routes   สมัคร, login/logout, ยืนยันอีเมล, ลืม/รีเซ็ตรหัส (เจ้าของตาราง users, auth_tokens, sessions)
+               sso                       เข้าสู่ระบบผ่าน note_me (authorization code + PKCE)
     account/   routes                    /me, ตั้งค่าภาษา, เปลี่ยนรหัส — คุยผ่าน AuthService เท่านั้น
     ledger/    repo · service · routes   CRUD รายการ (repo บังคับกรอง user_id ผ่าน forUser())
     reports/   service · routes          สรุป/กราฟ — อ่านผ่าน LedgerService ไม่แตะตาราง entries

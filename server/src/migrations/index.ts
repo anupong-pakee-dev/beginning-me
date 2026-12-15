@@ -110,4 +110,21 @@ export const migrations: Migration[] = [
       ALTER TABLE savings_goals DROP COLUMN IF EXISTS target_month;
     `,
   },
+  {
+    id: '004_sso',
+    up: `
+      -- Sign-in through note_me: the note_me account id this user is linked to.
+      ALTER TABLE users ADD COLUMN sso_subject text;
+      CREATE UNIQUE INDEX users_sso_subject_uq ON users (sso_subject) WHERE sso_subject IS NOT NULL;
+      -- The session note_me keeps for this sign-in, and when it was last confirmed there.
+      ALTER TABLE sessions ADD COLUMN sso_session_id text;
+      ALTER TABLE sessions ADD COLUMN sso_checked_at timestamptz;
+    `,
+    down: `
+      ALTER TABLE sessions DROP COLUMN IF EXISTS sso_checked_at;
+      ALTER TABLE sessions DROP COLUMN IF EXISTS sso_session_id;
+      DROP INDEX IF EXISTS users_sso_subject_uq;
+      ALTER TABLE users DROP COLUMN IF EXISTS sso_subject;
+    `,
+  },
 ];

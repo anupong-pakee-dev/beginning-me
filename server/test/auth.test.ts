@@ -62,7 +62,7 @@ describe('register / login / logout', () => {
       headers: { 'x-csrf-token': 't' },
       payload: { email: 'c@example.com', password: 'password123' },
     });
-    const sid = res.cookies.find((c) => c.name === 'sid')!;
+    const sid = res.cookies.find((c) => c.name === 'budget_sid')!;
     expect(sid.httpOnly).toBe(true);
     expect(sid.sameSite).toBe('Lax');
   });
@@ -189,7 +189,7 @@ describe('account settings', () => {
 describe('migrations', () => {
   it('can be rolled back and re-applied', async () => {
     ctx = await setup();
-    expect(await migrateDown(ctx.db, 3)).toEqual(['003_savings_target_month', '002_savings', '001_init']);
-    expect(await migrateUp(ctx.db)).toEqual(['001_init', '002_savings', '003_savings_target_month']);
+    expect(await migrateDown(ctx.db, 4)).toEqual(['004_sso', '003_savings_target_month', '002_savings', '001_init']);
+    expect(await migrateUp(ctx.db)).toEqual(['001_init', '002_savings', '003_savings_target_month', '004_sso']);
   });
 });

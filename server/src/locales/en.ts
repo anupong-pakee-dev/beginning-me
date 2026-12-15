@@ -9,6 +9,8 @@ const en = {
     AUTH_WRONG_PASSWORD: 'Your current password is incorrect.',
     CSRF_INVALID: 'Invalid request. Please reload the page and try again.',
     RATE_LIMITED: 'Too many attempts. Please wait a moment and try again.',
+    AUTH_SSO_ONLY: 'Sign-in is handled by your note_me account.',
+    SSO_FAILED: "Signing in with note_me didn't work. Please try again.",
     NOT_FOUND: 'Not found.',
     INTERNAL: 'Something went wrong. Please try again.',
   },

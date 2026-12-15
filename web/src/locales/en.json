@@ -74,7 +74,13 @@
     "taglineSub": "Log income and spending each day and watch this month's tree grow with your savings.",
     "showPassword": "Show password",
     "hidePassword": "Hide password",
-    "features": "What you can do in the app"
+    "features": "What you can do in the app",
+    "sso": {
+      "subtitle": "Use your note_me account, the same one as the notes app",
+      "button": "Sign in with note_me",
+      "hint": "No account yet? Press the button above, then choose \"Sign up\" on the note_me page",
+      "error": "Signing in with note_me didn't work. Please try again."
+    }
   },
   "banner": {
     "unverified": "Your email isn't verified yet — you can't reset a forgotten password until it is.",
@@ -179,7 +185,10 @@
     "confirmPassword": "Confirm new password",
     "mismatch": "The new passwords don't match",
     "savePassword": "Save new password",
-    "logoutHint": "Sign out on this device. Your data stays saved."
+    "logoutHint": "Sign out on this device. Your data stays saved.",
+    "ssoTitle": "Account and password",
+    "ssoBody": "This account is shared with note_me. Change your password or email, or see signed-in devices, at note_me.",
+    "ssoOpen": "Manage account at note_me"
   },
   "error": {
     "VALIDATION_FAILED": "Some information is invalid. Please check and try again.",

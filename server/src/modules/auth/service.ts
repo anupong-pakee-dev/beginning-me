@@ -6,6 +6,7 @@ import type { Locale } from '../../shared/i18n.js';
 import { getDummyHash, hashPassword, randomToken, sha256, verifyPassword } from '../../shared/security.js';
 import type { Clock } from '../../shared/time.js';
 import type { AuthRepo, UserRow } from './repo.js';
+import type { SsoClient, SsoGrant, SsoUser } from './sso.js';
 
 export const VERIFY_TOKEN_TTL_MS = 24 * 60 * 60 * 1000; // ≈ 24 hours
 export const RESET_TOKEN_TTL_MS = 30 * 60 * 1000; // ≈ 30 minutes
@@ -29,6 +30,11 @@ interface Deps {
   events: EventBus;
   clock: Clock;
   sessionTtlDays: number;
+  /** Set when sign-in goes through note_me. */
+  sso?: SsoClient;
+  /** How long a note_me check stays good before the next request asks again. */
+  ssoCheckMs?: number;
+  log?: (msg: string, err?: unknown) => void;
 }
 
 export interface SessionResult {
@@ -43,11 +49,50 @@ export class AuthService {
     return this.d.clock.now();
   }
 
-  private async startSession(userId: string, userAgent?: string): Promise<string> {
+  private async startSession(userId: string, userAgent?: string, ssoSessionId?: string): Promise<string> {
     const token = randomToken();
     const expires = new Date(this.now().getTime() + this.d.sessionTtlDays * 86_400_000);
-    await this.d.repo.createSession(userId, sha256(token), expires, userAgent);
+    const sso = ssoSessionId ? { sessionId: ssoSessionId, checkedAt: this.now() } : undefined;
+    await this.d.repo.createSession(userId, sha256(token), expires, userAgent, sso);
     return token;
+  }
+
+  get ssoEnabled(): boolean {
+    return !!this.d.sso;
+  }
+
+  /** Keeps the email in step with note_me (an address taken by another account here is left alone). */
+  private async syncFromSso(user: UserRow, sso: SsoUser): Promise<UserRow> {
+    const email = sso.email.trim().toLowerCase();
+    if (email === user.email) return user;
+    try {
+      return (await this.d.repo.updateEmail(user.id, email, this.now())) ?? user;
+    } catch (err) {
+      if ((err as { code?: string }).code === '23505') return user;
+      throw err;
+    }
+  }
+
+  /**
+   * Signs in with what note_me returned. The account is found by its note_me id; the first
+   * time, by email (note_me has confirmed it), so existing data stays with its owner.
+   */
+  async ssoSignIn(grant: SsoGrant, userAgent?: string): Promise<SessionResult> {
+    const sso = grant.user;
+    const email = sso.email.trim().toLowerCase();
+    let user = await this.d.repo.findUserBySsoSubject(sso.id);
+    if (user) {
+      user = await this.syncFromSso(user, sso);
+    } else {
+      const byEmail = await this.d.repo.findUserByEmail(email);
+      if (byEmail?.ssoSubject) throw new AppError('SSO_FAILED'); // already linked to a different note_me account
+      user = byEmail
+        ? await this.d.repo.linkSso(byEmail.id, sso.id, this.now())
+        : await this.d.repo.createSsoUser({ email, locale: sso.locale === 'en' ? 'en' : 'th', subject: sso.id }, this.now());
+      if (!user) throw new AppError('SSO_FAILED');
+      await this.d.events.emit('user.registered', { userId: user.id });
+    }
+    return { user: toPublicUser(user), sessionToken: await this.startSession(user.id, userAgent, grant.sessionId) };
   }
 
   private async issueToken(user: UserRow, purpose: 'verify_email' | 'reset_password') {
@@ -94,15 +139,43 @@ export class AuthService {
   }
 
   async logout(sessionToken: string | undefined) {
-    if (sessionToken) await this.d.repo.revokeSession(sha256(sessionToken), this.now());
+    if (!sessionToken) return;
+    const session = await this.d.repo.findSession(sha256(sessionToken), this.now());
+    await this.d.repo.revokeSession(sha256(sessionToken), this.now());
+    if (session?.ssoSessionId && this.d.sso) {
+      // Best effort: if note_me is unreachable its session still expires on its own.
+      await this.d.sso.revoke(session.ssoSessionId).catch((err) => this.d.log?.('note_me sign-out failed', err));
+    }
   }
 
   async authenticate(sessionToken: string | undefined): Promise<{ user: PublicUser; sessionId: string } | undefined> {
     if (!sessionToken) return undefined;
     const session = await this.d.repo.findSession(sha256(sessionToken), this.now());
     if (!session) return undefined;
-    const user = await this.d.repo.findUserById(session.userId);
-    return user ? { user: toPublicUser(user), sessionId: session.sessionId } : undefined;
+    let user = await this.d.repo.findUserById(session.userId);
+    if (!user) return undefined;
+
+    // A note_me sign-in stays valid only while note_me's session does (sign-out there,
+    // password change, suspension, deleted account). Checked every few minutes, not per request.
+    const sso = this.d.sso;
+    if (session.ssoSessionId && sso) {
+      const checkedAt = session.ssoCheckedAt ? new Date(session.ssoCheckedAt).getTime() : 0;
+      if (this.now().getTime() - checkedAt >= (this.d.ssoCheckMs ?? 300_000)) {
+        try {
+          const r = await sso.check(session.ssoSessionId);
+          if (!r.active) {
+            await this.d.repo.revokeSessionById(session.sessionId, this.now());
+            return undefined;
+          }
+          await this.d.repo.markSsoChecked(session.sessionId, this.now());
+          user = await this.syncFromSso(user, r.user);
+        } catch (err) {
+          // note_me unreachable: keep working and ask again on the next request.
+          this.d.log?.('note_me session check failed', err);
+        }
+      }
+    }
+    return { user: toPublicUser(user), sessionId: session.sessionId };
   }
 
   async verifyEmail(token: string): Promise<void> {

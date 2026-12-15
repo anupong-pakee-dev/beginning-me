@@ -11,6 +11,14 @@ export interface User {
   createdAt: string;
 }
 
+/** How people sign in here: null = this app's own email + password; otherwise through note_me. */
+export interface AuthConfig {
+  sso: { provider: 'note_me'; accountUrl: string; registerUrl: string; forgotUrl: string } | null;
+}
+
+/** Full-page address that starts sign-in at note_me and comes back to `next`. */
+export const ssoStartUrl = (next = '/') => `/api/v1/auth/sso/start?next=${encodeURIComponent(next)}`;
+
 export type EntryType = 'income' | 'expense';
 
 export interface Entry {
@@ -115,6 +123,7 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
 
 export const api = {
   // auth
+  authConfig: () => request<AuthConfig>('GET', '/auth/config'),
   register: (b: { email: string; password: string; locale: Locale }) =>
     request<{ user: User }>('POST', '/auth/register', b),
   login: (b: { email: string; password: string; locale?: Locale }) => request<{ user: User }>('POST', '/auth/login', b),

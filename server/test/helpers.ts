@@ -4,6 +4,7 @@ import { loadConfig } from '../src/config.js';
 import { createPgliteDb, type Db } from '../src/shared/db.js';
 import { MemoryEmailProvider } from '../src/shared/email/index.js';
 import { migrateUp } from '../src/shared/migrate.js';
+import type { SsoClient } from '../src/modules/auth/sso.js';
 
 export class TestClock {
   constructor(public current = new Date('2026-12-09T05:00:00Z')) {}
@@ -24,17 +25,21 @@ export interface TestCtx {
   close(): Promise<void>;
 }
 
-export async function setup(opts: { rateLimit?: boolean } = {}): Promise<TestCtx> {
+export async function setup(opts: { rateLimit?: boolean; sso?: SsoClient } = {}): Promise<TestCtx> {
   const db = await createPgliteDb();
   await migrateUp(db);
   const mail = new MemoryEmailProvider();
   const clock = new TestClock();
   const config = {
-    ...loadConfig({ NODE_ENV: 'test', APP_URL: 'http://app.test' }),
+    ...loadConfig({
+      NODE_ENV: 'test',
+      APP_URL: 'http://app.test',
+      ...(opts.sso ? { SSO_ISSUER: 'https://notes.test', SSO_CLIENT_ID: 'budget', SSO_CLIENT_SECRET: 's'.repeat(40) } : {}),
+    }),
     rateLimitEnabled: opts.rateLimit ?? false,
     webDistDir: undefined,
   };
-  const app = await buildApp({ config, db, emailProvider: mail, clock });
+  const app = await buildApp({ config, db, emailProvider: mail, clock, ssoClient: opts.sso });
   return {
     app,
     db,

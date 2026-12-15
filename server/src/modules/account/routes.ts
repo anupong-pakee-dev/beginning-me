@@ -1,6 +1,7 @@
 import type { FastifyPluginAsync } from 'fastify';
 import { z } from 'zod';
 import type { FeatureFlags } from '../../shared/featureFlags.js';
+import { AppError } from '../../shared/errors.js';
 import { requireUser } from '../../shared/http.js';
 import type { RateLimiter } from '../../shared/rateLimit.js';
 import { localeSchema, parse, passwordSchema } from '../../shared/validation.js';
@@ -24,6 +25,7 @@ export function accountRoutes(deps: { auth: AuthService; limiter: RateLimiter; f
 
     app.post('/change-password', async (req) => {
       const { user, sessionId } = requireUser(req);
+      if (auth.ssoEnabled) throw new AppError('AUTH_SSO_ONLY'); // the password lives at note_me
       limiter.hit(`change-password:${user.id}`, 10, 15 * 60_000);
       const body = parse(
         z.object({

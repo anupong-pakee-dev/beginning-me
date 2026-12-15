@@ -16,6 +16,7 @@ import { systemClock, type Clock } from './shared/time.js';
 import { AuthRepo } from './modules/auth/repo.js';
 import { AuthService } from './modules/auth/service.js';
 import { authRoutes } from './modules/auth/routes.js';
+import { HttpSsoClient, type SsoClient } from './modules/auth/sso.js';
 import { accountRoutes } from './modules/account/routes.js';
 import { LedgerRepo } from './modules/ledger/repo.js';
 import { LedgerService } from './modules/ledger/service.js';
@@ -32,6 +33,8 @@ export interface AppDeps {
   emailProvider?: EmailProvider;
   clock?: Clock;
   logger?: FastifyServerOptions['logger'];
+  /** Talks to note_me when config.sso is set; tests pass a fake. */
+  ssoClient?: SsoClient;
 }
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
@@ -70,7 +73,17 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   const cookies: CookieOptions = { secure: config.cookieSecure, sessionTtlDays: config.sessionTtlDays };
 
   // ── feature modules ───────────────────────────────────
-  const auth = new AuthService({ repo: new AuthRepo(db), email, events, clock, sessionTtlDays: config.sessionTtlDays });
+  const ssoClient = config.sso ? (deps.ssoClient ?? new HttpSsoClient(config.sso)) : undefined;
+  const auth = new AuthService({
+    repo: new AuthRepo(db),
+    email,
+    events,
+    clock,
+    sessionTtlDays: config.sessionTtlDays,
+    sso: ssoClient,
+    ssoCheckMs: (config.sso?.checkIntervalSec ?? 300) * 1000,
+    log: (msg, err) => app.log.warn({ err }, msg),
+  });
   const ledger = new LedgerService({ repo: new LedgerRepo(db), events, clock });
   const reports = new ReportsService(ledger);
   const savings = new SavingsService({ repo: new SavingsRepo(db), events, clock });
@@ -140,7 +153,10 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     await db.query('SELECT 1');
     return { ok: true };
   });
-  await app.register(authRoutes({ auth, limiter, cookies }), { prefix: '/api/v1/auth' });
+  await app.register(
+    authRoutes({ auth, limiter, cookies, sso: config.sso && ssoClient ? { config: config.sso, client: ssoClient } : undefined }),
+    { prefix: '/api/v1/auth' },
+  );
   await app.register(accountRoutes({ auth, limiter, flags }), { prefix: '/api/v1/account' });
   await app.register(ledgerRoutes({ ledger, clock }), { prefix: '/api/v1' });
   await app.register(reportsRoutes({ reports, clock }), { prefix: '/api/v1/reports' });
