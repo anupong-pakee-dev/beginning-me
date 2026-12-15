@@ -52,6 +52,8 @@ export interface SavingsGoal {
   progress: number;
   /** Per-month amount; only with a target month and while the goal is not reached. */
   plan: MonthlyPlan | null;
+  /** The monthly to-do list made for this goal in note_me. */
+  noteId: string | null;
 }
 
 export interface SavingsDeposit {
@@ -59,6 +61,8 @@ export interface SavingsDeposit {
   goalId: string;
   amount: number;
   occurredOn: string;
+  /** The note_me note this deposit was made from. */
+  noteId: string | null;
 }
 
 export interface SavingsOverview {
@@ -160,6 +164,8 @@ export const api = {
   updateGoal: (id: string, b: Partial<{ name: string; target_amount: number; target_month: string | null }>) =>
     request<{ goal: SavingsGoal }>('PATCH', `/savings/goals/${id}`, b),
   deleteGoal: (id: string) => request<{ ok: true }>('DELETE', `/savings/goals/${id}`),
+  /** Makes the goal's monthly plan into a to-do list in note_me. */
+  goalTodo: (goalId: string) => request<{ goal: SavingsGoal }>('POST', `/savings/goals/${goalId}/todo`, {}),
   deposits: (goalId: string) =>
     request<{ goal: SavingsGoal; deposits: SavingsDeposit[] }>('GET', `/savings/goals/${goalId}/deposits`),
   createDeposit: (goalId: string, b: { amount: number; occurred_on: string }) =>

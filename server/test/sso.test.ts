@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { SsoClient, SsoUser } from '../src/modules/auth/sso.js';
 import { safeNext } from '../src/modules/auth/routes.js';
+import { todoItemText } from '../src/modules/savings/routes.js';
 import { Agent, registered, setup, type TestCtx } from './helpers.js';
 
 let ctx: TestCtx | undefined;
@@ -48,9 +49,9 @@ class FakeNoteMe implements SsoClient {
     const s = this.sessions.get(sessionId);
     if (s) s.active = false;
   }
-  notes: { id: string; sessionId: string; title: string; body: string }[] = [];
+  notes: { id: string; sessionId: string; title: string; body: string; items?: string[] }[] = [];
 
-  async createNote(sessionId: string, note: { title: string; body: string }) {
+  async createNote(sessionId: string, note: { title: string; body: string; items?: string[] }) {
     if (this.down) throw new Error('ECONNREFUSED');
     if (!this.sessions.get(sessionId)?.active) throw new Error('note_me /sso/notes → 401');
     const id = `note-${++this.n}`;
@@ -311,5 +312,74 @@ describe('notes attached to entries (note_me ↔ budget)', () => {
     await partner('/entries', { subject: NOK.id, note_id: 'shared-id', type: 'income', name: 'Mine', amount: 1 });
     const theirs = (await partner('/entries/by-notes', { subject: other.id, note_ids: ['shared-id'] })).json().entries;
     expect(theirs).toEqual([]);
+  });
+});
+
+describe('to-do items and savings goals linked with note_me', () => {
+  const SECRET = 's'.repeat(40);
+  const partner = (path: string, body: unknown) =>
+    ctx!.app.inject({
+      method: 'POST',
+      url: `/api/v1/partner${path}`,
+      payload: body as object,
+      headers: { authorization: `Bearer ${SECRET}`, 'x-client-id': 'budget' },
+    });
+
+  it('an entry or a deposit can come from a ticked to-do item, and the note sees both', async () => {
+    const fake = new FakeNoteMe();
+    ctx = await setup({ sso: fake });
+    const { agent } = await ssoLogin(fake);
+    const goal = (await agent.post('/savings/goals', { name: 'Japan trip', target_amount: 5000000 })).body.goal;
+
+    const entry = await partner('/entries', { subject: NOK.id, note_id: 'shop', note_item_ids: ['milk', 'bread'], type: 'expense', name: 'Milk 45', amount: 4500 });
+    expect(entry.json().entry).toMatchObject({ noteId: 'shop', noteItemIds: ['milk', 'bread'] });
+
+    expect((await partner('/savings/goals', { subject: NOK.id })).json().goals).toMatchObject([{ id: goal.id, name: 'Japan trip', saved: 0 }]);
+    const dep = await partner('/savings/deposits', { subject: NOK.id, goal_id: goal.id, note_id: 'shop', note_item_ids: ['coins'], amount: 50000, occurred_on: '2026-12-09' });
+    expect(dep.statusCode).toBe(201);
+    expect(dep.json().goal.saved).toBe(50000);
+    expect((await partner('/savings/deposits', { subject: NOK.id, goal_id: '00000000-0000-4000-8000-000000000000', note_id: 'shop', amount: 1 })).statusCode).toBe(404);
+
+    let links = (await partner('/entries/by-notes', { subject: NOK.id, note_ids: ['shop'] })).json();
+    expect(links.entries).toMatchObject([{ noteItemIds: ['milk', 'bread'], deleted: false }]);
+    expect(links.deposits).toMatchObject([{ goalName: 'Japan trip', amount: 50000, noteItemIds: ['coins'], deleted: false }]);
+    expect(links.goals).toEqual([]);
+
+    // Seen from the budget app: the deposit knows its note.
+    const history = (await agent.get(`/savings/goals/${goal.id}/deposits`)).body.deposits;
+    expect(history).toMatchObject([{ noteId: 'shop', noteItemIds: ['coins'] }]);
+    await agent.del(`/savings/deposits/${history[0].id}`);
+    links = (await partner('/entries/by-notes', { subject: NOK.id, note_ids: ['shop'] })).json();
+    expect(links.deposits).toMatchObject([{ deleted: true }]);
+  });
+
+  it("a goal's monthly plan becomes a to-do list in note_me, once", async () => {
+    const fake = new FakeNoteMe();
+    ctx = await setup({ sso: fake });
+    const { agent } = await ssoLogin(fake);
+    const open = (await agent.post('/savings/goals', { name: 'Someday', target_amount: 100000 })).body.goal;
+    const noPlan = await agent.post(`/savings/goals/${open.id}/todo`);
+    expect(noPlan.status).toBe(400);
+    expect(noPlan.body.error.code).toBe('GOAL_NO_PLAN');
+
+    // December 2026 now; three months to save 25,000.00 (Dec, Jan, Feb).
+    const goal = (await agent.post('/savings/goals', { name: 'Laptop', target_amount: 2500000, target_month: '2027-02' })).body.goal;
+    const res = await agent.post(`/savings/goals/${goal.id}/todo`);
+    expect(res.status).toBe(201);
+    const note = fake.notes.at(-1)!;
+    expect(note).toMatchObject({
+      title: 'Savings: Laptop',
+      items: ['Save Dec 2026 · ฿8,333.34', 'Save Jan 2027 · ฿8,333.34', 'Save Feb 2027 · ฿8,333.32'],
+    });
+    expect(res.body.goal.noteId).toBe(note.id);
+    expect((await agent.post(`/savings/goals/${goal.id}/todo`)).status).toBe(409);
+
+    const links = (await partner('/entries/by-notes', { subject: NOK.id, note_ids: [note.id] })).json();
+    expect(links.goals).toMatchObject([{ id: goal.id, name: 'Laptop', noteId: note.id }]);
+  });
+
+  it('to-do item text shows the month in the person’s calendar and the amount after ฿', () => {
+    expect(todoItemText('th', '2026-12', 1000000)).toBe('ออม ธ.ค. 2569 · ฿10,000.00');
+    expect(todoItemText('en', '2027-01', 250050)).toBe('Save Jan 2027 · ฿2,500.50');
   });
 });

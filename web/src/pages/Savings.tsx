@@ -5,7 +5,8 @@ import { Alert, Field, useErrorText } from '../components/common';
 import { DateField } from '../components/DateField';
 import { Icon } from '../components/Icon';
 import { useLocale } from '../i18n';
-import { api, ApiError, type SavingsDeposit, type SavingsGoal, type SavingsOverview } from '../lib/api';
+import { api, ApiError, noteUrl, type SavingsDeposit, type SavingsGoal, type SavingsOverview } from '../lib/api';
+import { useAuth } from '../auth';
 import { addDays, addMonths, amountToInput, currentMonth, displayYear, formatDate, formatMoney, formatMonthTitle, monthName, parseAmount, todayIso } from '../lib/format';
 import { monthlyPlan, type MonthlyPlan } from '../lib/savings';
 
@@ -265,6 +266,7 @@ function DepositForm({
 /** Deposit history of one goal, with edit and delete. */
 function History({ goal, onChanged, onClose }: { goal: SavingsGoal; onChanged(): void; onClose(): void }) {
   const { t } = useTranslation();
+  const { sso } = useAuth();
   const locale = useLocale();
   const { error } = useErrorText();
   const [deposits, setDeposits] = useState<SavingsDeposit[] | null>(null);
@@ -322,6 +324,11 @@ function History({ goal, onChanged, onClose }: { goal: SavingsGoal; onChanged():
                         <span className="entry-date">{formatDate(d.occurredOn, locale)}</span>
                       </div>
                       <div className="entry-actions">
+                        {sso && d.noteId && (
+                          <a className="btn icon-btn-sm" href={noteUrl(sso.appUrl, d.noteId)} aria-label={t('savings.depositNote')} title={t('savings.depositNote')}>
+                            <Icon name="notes" size={16} />
+                          </a>
+                        )}
                         <button type="button" className="btn icon-btn-sm" aria-label={t('savings.editDepositLabel', { amount: amountText })} onClick={() => setEditing(d)}>
                           <Icon name="edit" size={16} />
                         </button>
@@ -358,15 +365,18 @@ function GoalCard({
   onHistory,
   onEdit,
   onDelete,
+  onTodo,
 }: {
   goal: SavingsGoal;
   onDeposit(): void;
   onHistory(): void;
   onEdit(): void;
   onDelete(): void;
+  onTodo(): void;
 }) {
   const { t } = useTranslation();
   const locale = useLocale();
+  const { sso } = useAuth();
   const reached = goal.saved >= goal.targetAmount;
   const remaining = goal.targetAmount - goal.saved;
   return (
@@ -399,6 +409,18 @@ function GoalCard({
         <strong className="num">{pct(goal.progress)}%</strong>
       </div>
       {goal.plan && goal.targetMonth && <PlanText plan={goal.plan} targetMonth={goal.targetMonth} />}
+      {sso && goal.noteId && (
+        <a className="btn btn-link btn-sm goal-todo" href={noteUrl(sso.appUrl, goal.noteId)}>
+          <Icon name="notes" size={16} />
+          {t('savings.openTodo')}
+        </a>
+      )}
+      {sso && !goal.noteId && goal.plan && !goal.plan.overdue && (
+        <button type="button" className="btn btn-link btn-sm goal-todo" onClick={onTodo}>
+          <Icon name="notes" size={16} />
+          {t('savings.makeTodo')}
+        </button>
+      )}
       <div className="goal-actions">
         <button type="button" className="btn btn-ghost btn-sm" onClick={onHistory}>
           {t('savings.history')}
@@ -437,6 +459,21 @@ export function Savings() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  /** The person confirms first: this writes a new to-do list into their note_me account. */
+  async function makeTodo(g: SavingsGoal) {
+    if (!g.plan) return;
+    const ok = window.confirm(
+      t('savings.confirmTodo', { name: g.name, count: g.plan.monthsLeft, amount: formatMoney(g.plan.perMonth, locale) }),
+    );
+    if (!ok) return;
+    try {
+      await api.goalTodo(g.id);
+      await load();
+    } catch (x) {
+      setErr(x);
+    }
+  }
 
   async function removeGoal(g: SavingsGoal) {
     if (!window.confirm(t('savings.confirmDeleteGoal', { name: g.name }))) return;
@@ -508,6 +545,7 @@ export function Savings() {
                   onHistory={() => setDialog({ kind: 'history', goal: g })}
                   onEdit={() => setDialog({ kind: 'goal', goal: g })}
                   onDelete={() => void removeGoal(g)}
+                  onTodo={() => void makeTodo(g)}
                 />
               ))}
             </ul>

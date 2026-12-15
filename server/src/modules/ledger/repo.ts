@@ -10,12 +10,15 @@ export interface Entry {
   occurredOn: string; // YYYY-MM-DD (CE)
   /** The note_me note attached to this entry, if any. */
   noteId: string | null;
+  /** The to-do item in that note the entry was made from, if any. */
+  /** The to-do items of that note this came from (one ticked item, or a ticked total). */
+  noteItemIds: string[];
   createdAt: string;
   updatedAt: string;
 }
 
 const COLS = `id, type, name, amount, occurred_on::text AS "occurredOn", note_id AS "noteId",
-  created_at AS "createdAt", updated_at AS "updatedAt"`;
+  note_item_ids AS "noteItemIds", created_at AS "createdAt", updated_at AS "updatedAt"`;
 
 function map(r: Entry): Entry {
   return {
@@ -55,11 +58,18 @@ export class LedgerRepo {
         return rows[0] && map(rows[0]);
       },
 
-      async create(e: { type: EntryType; name: string; amount: number; occurredOn: string; noteId?: string | null }): Promise<Entry> {
+      async create(e: {
+        type: EntryType;
+        name: string;
+        amount: number;
+        occurredOn: string;
+        noteId?: string | null;
+        noteItemIds?: string[];
+      }): Promise<Entry> {
         const rows = await db.query<Entry>(
-          `INSERT INTO entries (user_id, type, name, amount, occurred_on, note_id) VALUES ($1, $2, $3, $4, $5, $6)
+          `INSERT INTO entries (user_id, type, name, amount, occurred_on, note_id, note_item_ids) VALUES ($1, $2, $3, $4, $5, $6, $7)
            RETURNING ${COLS}`,
-          [userId, e.type, e.name, e.amount, e.occurredOn, e.noteId ?? null],
+          [userId, e.type, e.name, e.amount, e.occurredOn, e.noteId ?? null, e.noteItemIds ?? []],
         );
         return map(rows[0]);
       },

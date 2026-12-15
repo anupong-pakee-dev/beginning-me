@@ -4,6 +4,20 @@ import { AppError } from '../../shared/errors.js';
 import { requireUser } from '../../shared/http.js';
 import { amountSchema, entryNameSchema, isoDateSchema, monthSchema, parse } from '../../shared/validation.js';
 import type { SavingsService } from './service.js';
+import type { NotesGateway } from '../ledger/routes.js';
+import type { Locale } from '../../shared/i18n.js';
+
+/** "ออม ธ.ค. 2569 · ฿10,000.00" — the month in the person's calendar, the amount with its ฿ sign first. */
+export function todoItemText(locale: Locale, month: string, amount: number): string {
+  const [y, m] = month.split('-').map(Number);
+  const when = new Intl.DateTimeFormat(locale === 'th' ? 'th-TH-u-ca-buddhist' : 'en-GB', {
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(new Date(Date.UTC(y, m - 1, 1)));
+  const baht = `฿${(amount / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  return locale === 'th' ? `ออม ${when} · ${baht}` : `Save ${when} · ${baht}`;
+}
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -13,9 +27,23 @@ function idParam(params: unknown): string {
   return id;
 }
 
-export function savingsRoutes(deps: { savings: SavingsService }): FastifyPluginAsync {
-  const { savings } = deps;
+export function savingsRoutes(deps: { savings: SavingsService; notes?: NotesGateway }): FastifyPluginAsync {
+  const { savings, notes } = deps;
   return async (app) => {
+    /** Makes the goal's monthly plan into a to-do list in note_me (single sign-on only). */
+    app.post('/goals/:id/todo', async (req, reply) => {
+      const { user } = requireUser(req);
+      if (!notes || !req.ssoSessionId) throw new AppError('NOTES_LINK_UNAVAILABLE');
+      const id = idParam(req.params);
+      const { goal, months } = await savings.todoPlan(user.id, id);
+      const noteId = await notes.create(req.ssoSessionId, {
+        title: user.locale === 'th' ? `ออม: ${goal.name}` : `Savings: ${goal.name}`,
+        body: '',
+        items: months.map((m) => todoItemText(user.locale, m.month, m.amount)),
+      });
+      return reply.code(201).send({ goal: await savings.attachTodo(user.id, id, noteId) });
+    });
+
     app.get('/goals', async (req) => {
       const { user } = requireUser(req);
       return savings.overview(user.id);

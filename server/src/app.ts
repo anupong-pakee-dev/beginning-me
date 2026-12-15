@@ -16,7 +16,7 @@ import { systemClock, type Clock } from './shared/time.js';
 import { AuthRepo } from './modules/auth/repo.js';
 import { AuthService } from './modules/auth/service.js';
 import { authRoutes } from './modules/auth/routes.js';
-import { HttpSsoClient, type SsoClient } from './modules/auth/sso.js';
+import { HttpSsoClient, type NewNote, type SsoClient } from './modules/auth/sso.js';
 import { accountRoutes } from './modules/account/routes.js';
 import { LedgerRepo } from './modules/ledger/repo.js';
 import { LedgerService } from './modules/ledger/service.js';
@@ -165,7 +165,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   // Notes attached to entries live in note_me; only note_me sign-ins can make them.
   const notes = ssoClient
     ? {
-        async create(ssoSessionId: string, note: { title: string; body: string }) {
+        async create(ssoSessionId: string, note: NewNote) {
           try {
             return await ssoClient.createNote(ssoSessionId, note);
           } catch (err) {
@@ -177,12 +177,12 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     : undefined;
   await app.register(ledgerRoutes({ ledger, clock, notes }), { prefix: '/api/v1' });
   if (config.sso) {
-    await app.register(partnerRoutes({ ledger, auth, clientId: config.sso.clientId, secret: config.sso.clientSecret }), {
+    await app.register(partnerRoutes({ ledger, savings, auth, clientId: config.sso.clientId, secret: config.sso.clientSecret }), {
       prefix: PARTNER_PREFIX,
     });
   }
   await app.register(reportsRoutes({ reports, clock }), { prefix: '/api/v1/reports' });
-  await app.register(savingsRoutes({ savings }), { prefix: '/api/v1/savings' });
+  await app.register(savingsRoutes({ savings, notes }), { prefix: '/api/v1/savings' });
 
   // ── built frontend (production) ───────────────────────
   const webDist = config.webDistDir;

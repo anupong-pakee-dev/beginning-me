@@ -1,6 +1,6 @@
 import { AppError } from '../../shared/errors.js';
 import type { EventBus } from '../../shared/events.js';
-import { currentMonth, todayInBangkok, type Clock } from '../../shared/time.js';
+import { addMonths, currentMonth, todayInBangkok, type Clock } from '../../shared/time.js';
 import type { SavingsDeposit, SavingsGoal, SavingsRepo } from './repo.js';
 
 export interface MonthlyPlan {
@@ -92,12 +92,14 @@ export class SavingsService {
   async deposit(
     userId: string,
     goalId: string,
-    input: { amount: number; occurredOn?: string },
+    input: { amount: number; occurredOn?: string; noteId?: string | null; noteItemIds?: string[] },
   ): Promise<{ deposit: SavingsDeposit; goal: GoalView }> {
     const repo = this.d.repo.forUser(userId);
     const deposit = await repo.createDeposit(goalId, {
       amount: input.amount,
       occurredOn: input.occurredOn ?? todayInBangkok(this.d.clock.now()),
+      noteId: input.noteId,
+      noteItemIds: input.noteItemIds,
     });
     if (!deposit) throw new AppError('NOT_FOUND');
     await this.d.events.emit('savings.deposited', { userId, goalId, depositId: deposit.id, amount: deposit.amount });
@@ -113,6 +115,40 @@ export class SavingsService {
     const deposit = await repo.updateDeposit(id, patch, this.d.clock.now());
     if (!deposit) throw new AppError('NOT_FOUND');
     return { deposit, goal: this.view((await repo.getGoal(deposit.goalId))!) };
+  }
+
+  /**
+   * The monthly plan as to-do items: one per month left (this month counts), each the
+   * monthly amount, the last one whatever remains. Null when there is no plan to follow.
+   */
+  async todoPlan(userId: string, goalId: string): Promise<{ goal: GoalView; months: { month: string; amount: number }[] }> {
+    const goal = await this.d.repo.forUser(userId).getGoal(goalId);
+    if (!goal) throw new AppError('NOT_FOUND');
+    if (goal.noteId) throw new AppError('NOTE_ALREADY_LINKED');
+    const view = this.view(goal);
+    if (!view.plan || view.plan.overdue) throw new AppError('GOAL_NO_PLAN');
+    const now = currentMonth(this.d.clock.now());
+    let left = goal.targetAmount - goal.saved;
+    const months = [];
+    for (let i = 0; i < view.plan.monthsLeft && left > 0; i++) {
+      const amount = Math.min(view.plan.perMonth, left);
+      months.push({ month: addMonths(now, i), amount });
+      left -= amount;
+    }
+    return { goal: view, months };
+  }
+
+  async attachTodo(userId: string, goalId: string, noteId: string): Promise<GoalView> {
+    const repo = this.d.repo.forUser(userId);
+    if (!(await repo.setGoalNote(goalId, noteId, this.d.clock.now()))) throw new AppError('NOTE_ALREADY_LINKED');
+    return this.view((await repo.getGoal(goalId))!);
+  }
+
+  /** Deposits made from these notes, and goals whose to-do note they are. */
+  async byNotes(userId: string, noteIds: string[]) {
+    const repo = this.d.repo.forUser(userId);
+    const [deposits, goals] = await Promise.all([repo.depositsByNotes(noteIds), repo.goalsByNotes(noteIds)]);
+    return { deposits, goals: goals.map(this.view) };
   }
 
   async removeDeposit(userId: string, id: string): Promise<void> {

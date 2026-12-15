@@ -12,10 +12,11 @@ import {
   parse,
 } from '../../shared/validation.js';
 import type { LedgerService } from './service.js';
+import type { NewNote } from '../auth/sso.js';
 
 /** Makes notes in note_me (present only when signing in through note_me). */
 export interface NotesGateway {
-  create(ssoSessionId: string, note: { title: string; body: string }): Promise<string>;
+  create(ssoSessionId: string, note: NewNote): Promise<string>;
 }
 
 const noteSchema = z.object({ body: z.string({ error: 'FIELD_INVALID' }).max(10_000, { error: 'FIELD_INVALID' }) }).optional();

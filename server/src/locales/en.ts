@@ -16,6 +16,7 @@ const en = {
     NOTE_ALREADY_LINKED: 'This entry already has a note.',
     PARTNER_INVALID: 'The linked app could not be verified.',
     PARTNER_USER_UNKNOWN: 'Open the budget app once to set up your account first.',
+    GOAL_NO_PLAN: 'Set the month you want to reach this goal by (still ahead) first.',
     NOT_FOUND: 'Not found.',
     INTERNAL: 'Something went wrong. Please try again.',
   },

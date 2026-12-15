@@ -139,4 +139,25 @@ export const migrations: Migration[] = [
       ALTER TABLE entries DROP COLUMN IF EXISTS note_id;
     `,
   },
+  {
+    id: '006_note_items_and_savings',
+    up: `
+      -- A ticked to-do item in note_me can become an entry or a deposit (the item it came from).
+      ALTER TABLE entries ADD COLUMN note_item_ids text[] NOT NULL DEFAULT '{}';
+      -- Deposits made from a note, and the monthly to-do note made for a goal.
+      ALTER TABLE savings_deposits ADD COLUMN note_id text;
+      ALTER TABLE savings_deposits ADD COLUMN note_item_ids text[] NOT NULL DEFAULT '{}';
+      ALTER TABLE savings_goals ADD COLUMN note_id text;
+      CREATE INDEX savings_deposits_note_idx ON savings_deposits (user_id, note_id) WHERE note_id IS NOT NULL;
+      CREATE INDEX savings_goals_note_idx ON savings_goals (user_id, note_id) WHERE note_id IS NOT NULL;
+    `,
+    down: `
+      DROP INDEX IF EXISTS savings_goals_note_idx;
+      DROP INDEX IF EXISTS savings_deposits_note_idx;
+      ALTER TABLE savings_goals DROP COLUMN IF EXISTS note_id;
+      ALTER TABLE savings_deposits DROP COLUMN IF EXISTS note_item_ids;
+      ALTER TABLE savings_deposits DROP COLUMN IF EXISTS note_id;
+      ALTER TABLE entries DROP COLUMN IF EXISTS note_item_ids;
+    `,
+  },
 ];

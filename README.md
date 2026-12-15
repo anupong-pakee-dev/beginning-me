@@ -21,7 +21,7 @@ npm run dev
 | คำสั่ง | ทำอะไร |
 |---|---|
 | `npm run dev` | รัน API + เว็บพร้อมกัน |
-| `npm test` | ทดสอบทั้งหมด (server 66 ข้อ + web 27 ข้อ) |
+| `npm test` | ทดสอบทั้งหมด (server 69 ข้อ + web 27 ข้อ) |
 | `npm run build` | build เว็บ (`web/dist`) และ API (`server/dist`) |
 | `npm start` | รัน API แบบ production — เสิร์ฟหน้าเว็บจาก `web/dist` ด้วย |
 | `npm run migrate` | รัน migration · `npm run migrate:down -w server` ย้อน 1 ขั้น |

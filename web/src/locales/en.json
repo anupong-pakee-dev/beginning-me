@@ -323,7 +323,11 @@
     "planAllGoals": "All goals together: save {{amount}} a month",
     "perMonthTotal": "To save per month",
     "perMonthNote": "All goals with a target month",
-    "perMonthNone": "Set a month on a goal to work this out"
+    "perMonthNone": "Set a month on a goal to work this out",
+    "makeTodo": "Make a monthly to-do list in note_me",
+    "openTodo": "Open the monthly to-do list in note_me",
+    "confirmTodo": "Create the to-do list “Savings: {{name}}” in note_me with {{count}} items ({{amount}} a month)?\n\nTicking an item in note_me asks you each time before anything is put into the goal.",
+    "depositNote": "Open the note this deposit came from"
   },
   "footer": {
     "rights": "All rights reserved",

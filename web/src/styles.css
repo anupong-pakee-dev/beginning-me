@@ -590,3 +590,4 @@ td.negative { color: var(--neg); font-weight: 600; }
 .note-attach .check-row svg { color: var(--muted); }
 .note-open { display: inline-flex; align-items: center; gap: 0.4rem; margin: 0 0 0.75rem; text-decoration: none; }
 .entry-focus { background: var(--surface-2); box-shadow: inset 3px 0 0 var(--accent); }
+.goal-todo { display: inline-flex; align-items: center; gap: 0.35rem; justify-self: start; padding-left: 0; text-decoration: none; }

@@ -24,10 +24,17 @@ export interface SsoClient {
   /** Ends the note_me session that belongs to this sign-in. */
   revoke(sessionId: string): Promise<void>;
   /** Creates a note in the person's note_me account and returns its id. */
-  createNote(sessionId: string, note: { title: string; body: string }): Promise<string>;
+  createNote(sessionId: string, note: NewNote): Promise<string>;
 }
 
 export class SsoError extends Error {}
+
+/** A note made in note_me: plain text, or a to-do list when `items` is given. */
+export interface NewNote {
+  title: string;
+  body: string;
+  items?: string[];
+}
 
 /** PKCE (RFC 7636, S256). */
 export function pkcePair(): { verifier: string; challenge: string } {
@@ -79,8 +86,13 @@ export class HttpSsoClient implements SsoClient {
     await this.post('/sso/revoke', { session_id: sessionId });
   }
 
-  async createNote(sessionId: string, note: { title: string; body: string }): Promise<string> {
-    const r = await this.post<{ note_id: string }>('/sso/notes', { session_id: sessionId, title: note.title, body: note.body });
+  async createNote(sessionId: string, note: NewNote): Promise<string> {
+    const r = await this.post<{ note_id: string }>('/sso/notes', {
+      session_id: sessionId,
+      title: note.title,
+      body: note.body,
+      ...(note.items ? { kind: 'todo', items: note.items } : {}),
+    });
     return r.note_id;
   }
 }

@@ -6,6 +6,8 @@ export interface SavingsGoal {
   targetAmount: number; // satang
   targetMonth: string | null; // 'YYYY-MM' (CE), the month the user wants to reach the goal by
   saved: number; // satang, SUM of live deposits
+  /** The monthly to-do note made for this goal in note_me, if any. */
+  noteId: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -15,16 +17,26 @@ export interface SavingsDeposit {
   goalId: string;
   amount: number; // satang
   occurredOn: string; // YYYY-MM-DD (CE)
+  /** The note_me note (and to-do item) this deposit was made from, if any. */
+  noteId: string | null;
+  /** The to-do items of that note this came from (one ticked item, or a ticked total). */
+  noteItemIds: string[];
   createdAt: string;
   updatedAt: string;
 }
 
+/** A deposit made from a note, as that note shows it. */
+export interface NoteDeposit extends SavingsDeposit {
+  goalName: string;
+  deleted: boolean;
+}
+
 const GOAL_COLS = `g.id, g.name, g.target_amount AS "targetAmount", to_char(g.target_month, 'YYYY-MM') AS "targetMonth",
   COALESCE((SELECT SUM(d.amount) FROM savings_deposits d WHERE d.goal_id = g.id AND d.deleted_at IS NULL), 0)::bigint AS saved,
-  g.created_at AS "createdAt", g.updated_at AS "updatedAt"`;
+  g.note_id AS "noteId", g.created_at AS "createdAt", g.updated_at AS "updatedAt"`;
 
 const DEP_COLS = `id, goal_id AS "goalId", amount, occurred_on::text AS "occurredOn",
-  created_at AS "createdAt", updated_at AS "updatedAt"`;
+  note_id AS "noteId", note_item_ids AS "noteItemIds", created_at AS "createdAt", updated_at AS "updatedAt"`;
 
 const iso = (v: string) => new Date(v).toISOString();
 const mapGoal = (r: SavingsGoal): SavingsGoal => ({
@@ -122,15 +134,55 @@ export class SavingsRepo {
       },
 
       /** Inserts only when the goal belongs to this user and is still live. */
-      async createDeposit(goalId: string, d: { amount: number; occurredOn: string }): Promise<SavingsDeposit | undefined> {
+      async createDeposit(
+        goalId: string,
+        d: { amount: number; occurredOn: string; noteId?: string | null; noteItemIds?: string[] },
+      ): Promise<SavingsDeposit | undefined> {
         const rows = await db.query<SavingsDeposit>(
-          `INSERT INTO savings_deposits (goal_id, user_id, amount, occurred_on)
-           SELECT g.id, g.user_id, $3, $4 FROM savings_goals g
+          `INSERT INTO savings_deposits (goal_id, user_id, amount, occurred_on, note_id, note_item_ids)
+           SELECT g.id, g.user_id, $3, $4, $5, $6 FROM savings_goals g
            WHERE g.id = $2 AND g.user_id = $1 AND g.deleted_at IS NULL
            RETURNING ${DEP_COLS}`,
-          [userId, goalId, d.amount, d.occurredOn],
+          [userId, goalId, d.amount, d.occurredOn, d.noteId ?? null, d.noteItemIds ?? []],
         );
         return rows[0] && mapDep(rows[0]);
+      },
+
+      /** Links a goal to its to-do note in note_me (only once). */
+      async setGoalNote(id: string, noteId: string, now: Date): Promise<boolean> {
+        const rows = await db.query(
+          `UPDATE savings_goals SET note_id = $3, updated_at = $4
+           WHERE user_id = $1 AND id = $2 AND deleted_at IS NULL AND note_id IS NULL RETURNING id`,
+          [userId, id, noteId, now],
+        );
+        return rows.length > 0;
+      },
+
+      /** Deposits made from these notes, deleted ones (or ones of a deleted goal) included. */
+      async depositsByNotes(noteIds: string[]): Promise<NoteDeposit[]> {
+        if (!noteIds.length) return [];
+        const rows = await db.query<NoteDeposit>(
+          `SELECT d.id, d.goal_id AS "goalId", d.amount, d.occurred_on::text AS "occurredOn",
+             d.note_id AS "noteId", d.note_item_ids AS "noteItemIds", d.created_at AS "createdAt", d.updated_at AS "updatedAt",
+             g.name AS "goalName", (d.deleted_at IS NOT NULL OR g.deleted_at IS NOT NULL) AS deleted
+           FROM savings_deposits d JOIN savings_goals g ON g.id = d.goal_id
+           WHERE d.user_id = $1 AND d.note_id = ANY($2::text[])
+           ORDER BY d.occurred_on DESC, d.created_at DESC
+           LIMIT 200`,
+          [userId, noteIds],
+        );
+        return rows.map((r) => ({ ...mapDep(r), goalName: r.goalName, deleted: !!r.deleted }));
+      },
+
+      /** Live goals whose to-do note is one of these. */
+      async goalsByNotes(noteIds: string[]): Promise<SavingsGoal[]> {
+        if (!noteIds.length) return [];
+        const rows = await db.query<SavingsGoal>(
+          `SELECT ${GOAL_COLS} FROM savings_goals g
+           WHERE g.user_id = $1 AND g.deleted_at IS NULL AND g.note_id = ANY($2::text[])`,
+          [userId, noteIds],
+        );
+        return rows.map(mapGoal);
       },
 
       async updateDeposit(id: string, p: { amount?: number; occurredOn?: string }, now: Date): Promise<SavingsDeposit | undefined> {

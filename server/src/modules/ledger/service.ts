@@ -18,7 +18,7 @@ export class LedgerService {
 
   async create(
     userId: string,
-    input: { type: EntryType; name: string; amount: number; occurredOn?: string; noteId?: string | null },
+    input: { type: EntryType; name: string; amount: number; occurredOn?: string; noteId?: string | null; noteItemIds?: string[] },
   ): Promise<Entry> {
     const entry = await this.d.repo.forUser(userId).create({
       ...input,
