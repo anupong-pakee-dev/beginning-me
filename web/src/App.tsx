@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { AuthProvider, useAuth } from './auth';
 import { Layout } from './components/Layout';
+import { ConnectionNotices, Notices } from './components/Notices';
+import { NotFound } from './pages/NotFound';
 import { Dashboard } from './pages/Dashboard';
 import { ForgotPasswordPage, LoginPage, RegisterPage, ResetPasswordPage, VerifyEmailPage } from './pages/AuthPages';
 import { Privacy } from './pages/Privacy';
@@ -61,8 +63,10 @@ export default function App() {
             <Route path="/sakura" element={<Sakura />} />
             <Route path="/settings" element={<Settings />} />
           </Route>
-          <Route path="*" element={<Navigate to="/" replace />} />
+          <Route path="*" element={<NotFound />} />
         </Routes>
+        <Notices />
+        <ConnectionNotices />
       </BrowserRouter>
     </AuthProvider>
   );

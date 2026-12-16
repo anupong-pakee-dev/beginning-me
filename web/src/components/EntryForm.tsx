@@ -5,6 +5,7 @@ import { useAuth } from '../auth';
 import { addDays, amountToInput, parseAmount, todayIso } from '../lib/format';
 import { Alert, Field, useErrorText } from './common';
 import { DateField } from './DateField';
+import { notify } from '../lib/notify';
 import { Icon } from './Icon';
 
 interface Props {
@@ -58,6 +59,9 @@ function EntryFields({
     try {
       const body = { type, name: name.trim(), amount: satang, occurred_on: date, ...(canAttach && withNote ? { note: { body: noteBody } } : {}) };
       const res = entry ? await api.updateEntry(entry.id, body) : await api.createEntry(body);
+      notify.success(t(entry ? 'notice.entryUpdated' : 'notice.entryAdded', { name: res.entry.name }), {
+        ...(res.entry.noteId && !entry?.noteId ? { title: t('notice.withNote') } : {}),
+      });
       if (resetAfterSave) {
         setName('');
         setAmount('');

@@ -5,6 +5,8 @@ import { applyLocale, useLocale } from '../i18n';
 import { useAuth } from '../auth';
 import { LOCALES, type Locale } from '../lib/format';
 import { Calculator } from './Calculator';
+import type { NoticeKind } from '../lib/notify';
+import { Blossom } from './Blossom';
 import { Icon } from './Icon';
 
 /** Translates an API error by its code (falls back to the server's message). */
@@ -168,10 +170,11 @@ export function Field({
   );
 }
 
-export function Alert({ kind = 'error', children }: { kind?: 'error' | 'success' | 'info'; children: ReactNode }) {
+export function Alert({ kind = 'error', children }: { kind?: NoticeKind; children: ReactNode }) {
   return (
     <div className={`alert alert-${kind}`} role={kind === 'error' ? 'alert' : 'status'}>
-      {children}
+      <Blossom kind={kind} size={22} className="alert-blossom" />
+      <div className="alert-text">{children}</div>
     </div>
   );
 }

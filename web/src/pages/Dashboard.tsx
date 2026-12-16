@@ -7,6 +7,7 @@ import { EntryForm, QuickAdd } from '../components/EntryForm';
 import { Icon } from '../components/Icon';
 import { useLocale } from '../i18n';
 import { api, noteUrl, type Entry, type MonthSummary } from '../lib/api';
+import { notify } from '../lib/notify';
 import { addMonths, currentMonth, formatDate, formatMoney, formatMonthTitle, todayIso } from '../lib/format';
 
 function SummaryCards({ s, counts }: { s: MonthSummary; counts: { income: number; expense: number } }) {
@@ -142,9 +143,10 @@ export function Dashboard() {
     if (!window.confirm(t('dashboard.confirmDelete', { name: e.name }))) return;
     try {
       await api.deleteEntry(e.id);
+      notify.success(t('notice.entryDeleted', { name: e.name }));
       await load();
     } catch (x) {
-      setLoadErr(x);
+      notify.error(error(x), { title: t('notice.deleteFailed') });
     }
   }
 

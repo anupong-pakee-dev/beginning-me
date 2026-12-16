@@ -9,6 +9,7 @@ import { api, ApiError, noteUrl, type SavingsDeposit, type SavingsGoal, type Sav
 import { useAuth } from '../auth';
 import { addDays, addMonths, amountToInput, currentMonth, displayYear, formatDate, formatMoney, formatMonthTitle, monthName, parseAmount, todayIso } from '../lib/format';
 import { monthlyPlan, type MonthlyPlan } from '../lib/savings';
+import { notify } from '../lib/notify';
 
 const pct = (progress: number) => Math.floor(progress * 100);
 
@@ -129,6 +130,7 @@ function GoalForm({ goal, onSaved, onClose }: { goal?: SavingsGoal; onSaved(): v
             const body = { name: name.trim(), target_amount: satang, target_month: hasMonth ? month : null };
             if (goal) await api.updateGoal(goal.id, body);
             else await api.createGoal(body);
+            notify.success(t(goal ? 'notice.goalUpdated' : 'notice.goalAdded', { name: body.name }));
             onSaved();
             close();
           } catch (x) {
@@ -211,6 +213,7 @@ function DepositForm({
             const body = { amount: satang, occurred_on: date };
             if (deposit) await api.updateDeposit(deposit.id, body);
             else await api.createDeposit(goal.id, body);
+            notify.success(t(deposit ? 'notice.depositUpdated' : 'notice.depositAdded', { amount: formatMoney(satang, locale), name: goal.name }));
             onSaved();
             close();
           } catch (x) {
@@ -292,6 +295,7 @@ function History({ goal, onChanged, onClose }: { goal: SavingsGoal; onChanged():
     if (!window.confirm(t('savings.confirmDeleteDeposit', { amount: formatMoney(d.amount, locale) }))) return;
     try {
       await api.deleteDeposit(d.id);
+      notify.success(t('notice.depositDeleted', { amount: formatMoney(d.amount, locale) }));
       await load();
       onChanged();
     } catch (x) {
@@ -442,6 +446,7 @@ type Dialog =
 export function Savings() {
   const { t } = useTranslation();
   const locale = useLocale();
+  const { sso } = useAuth();
   const { error } = useErrorText();
   const [data, setData] = useState<SavingsOverview | null>(null);
   const [err, setErr] = useState<unknown>(null);
@@ -468,7 +473,10 @@ export function Savings() {
     );
     if (!ok) return;
     try {
-      await api.goalTodo(g.id);
+      const { goal } = await api.goalTodo(g.id);
+      notify.success(t('notice.todoMade', { name: g.name }), {
+        ...(sso && goal.noteId ? { action: { label: t('notice.open'), run: () => window.location.assign(noteUrl(sso.appUrl, goal.noteId!)) } } : {}),
+      });
       await load();
     } catch (x) {
       setErr(x);
@@ -479,6 +487,7 @@ export function Savings() {
     if (!window.confirm(t('savings.confirmDeleteGoal', { name: g.name }))) return;
     try {
       await api.deleteGoal(g.id);
+      notify.success(t('notice.goalDeleted', { name: g.name }));
       await load();
     } catch (x) {
       setErr(x);

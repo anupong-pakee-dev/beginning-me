@@ -204,9 +204,6 @@ input[aria-invalid='true'] { border-color: var(--neg); }
 
 /* ── alerts ──────────────────────────── */
 .alert { padding: 0.7rem 0.9rem; border-radius: 12px; margin-bottom: 1rem; }
-.alert-error { background: var(--neg-soft); color: var(--neg); }
-.alert-success { background: var(--ok-soft); color: var(--ok); }
-.alert-info { background: var(--accent-soft); color: var(--accent-text); }
 .banner {
   display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center;
   background: var(--warn-bg); color: var(--warn); padding: 0.6rem 0.9rem; font-size: 0.9rem; border-radius: 12px;
@@ -591,3 +588,102 @@ td.negative { color: var(--neg); font-weight: 600; }
 .note-open { display: inline-flex; align-items: center; gap: 0.4rem; margin: 0 0 0.75rem; text-decoration: none; }
 .entry-focus { background: var(--surface-2); box-shadow: inset 3px 0 0 var(--accent); }
 .goal-todo { display: inline-flex; align-items: center; gap: 0.35rem; justify-self: start; padding-left: 0; text-decoration: none; }
+
+/* ---------- status notices (v1.5) ---------- */
+:root {
+  --st-success: #1f7a4d; --st-success-petal: #c7ead6; --st-success-wash: #ecf8f1;
+  --st-error: #be1e45; --st-error-petal: #f9bccb; --st-error-wash: #fdecf0;
+  --st-warning: #a15c07; --st-warning-petal: #f8dca6; --st-warning-wash: #fdf4e3;
+  --st-info: #be185d; --st-info-petal: #f9c6da; --st-info-wash: #fdeef4;
+}
+:root[data-theme='dark'] {
+  --st-success: #86efac; --st-success-petal: #2e6b4b; --st-success-wash: #17271f;
+  --st-error: #fda4b8; --st-error-petal: #7a2a3d; --st-error-wash: #2d151c;
+  --st-warning: #fcd34d; --st-warning-petal: #7a5a17; --st-warning-wash: #2b2112;
+  --st-info: #f9a8d4; --st-info-petal: #7a2f55; --st-info-wash: #2a1621;
+}
+.blossom { flex: none; overflow: visible; }
+.blossom-petals path { fill: var(--blossom-petal, #f9c6da); }
+.blossom-heart { fill: var(--blossom-heart, #fff); }
+.blossom-stamen { fill: var(--blossom-ink, #be185d); }
+.blossom-glyph { stroke: var(--blossom-ink, #be185d); }
+.blossom-glyph circle { fill: var(--blossom-ink, #be185d); stroke-width: 1.4; }
+.st-success, .notice-success, .alert-success { --st: var(--st-success); --blossom-petal: var(--st-success-petal); --st-wash: var(--st-success-wash); }
+.st-error, .notice-error, .alert-error { --st: var(--st-error); --blossom-petal: var(--st-error-petal); --st-wash: var(--st-error-wash); }
+.st-warning, .notice-warning, .alert-warning { --st: var(--st-warning); --blossom-petal: var(--st-warning-petal); --st-wash: var(--st-warning-wash); }
+.st-info, .notice-info, .alert-info { --st: var(--st-info); --blossom-petal: var(--st-info-petal); --st-wash: var(--st-info-wash); }
+.notice, .alert { --blossom-ink: var(--st); --blossom-heart: var(--surface); }
+
+.notices {
+  position: fixed; z-index: 60; right: 1.25rem; bottom: 1.25rem; width: min(400px, calc(100vw - 2rem));
+  display: flex; flex-direction: column; gap: 0.6rem; pointer-events: none;
+}
+.notice-region { display: contents; }
+.notice {
+  position: relative; overflow: hidden; pointer-events: auto;
+  display: grid; grid-template-columns: auto 1fr auto auto; align-items: center; gap: 0.25rem 0.7rem;
+  padding: 0.8rem 0.6rem 0.9rem 0.85rem; border-radius: 18px;
+  background: linear-gradient(100deg, var(--st-wash) 0%, var(--surface) 55%);
+  border: 1px solid color-mix(in srgb, var(--st) 22%, var(--line));
+  box-shadow: 0 14px 34px rgba(90, 30, 60, 0.16), 0 2px 6px rgba(90, 30, 60, 0.06);
+  color: var(--ink); animation: notice-in 0.42s cubic-bezier(0.2, 0.9, 0.25, 1.15) both;
+}
+.notice-blossom { animation: blossom-open 0.6s 0.05s cubic-bezier(0.2, 0.9, 0.3, 1.2) both; }
+.notice-text { display: grid; gap: 0.1rem; min-width: 0; }
+.notice-title { color: var(--st); font-size: 0.92rem; line-height: 1.3; }
+.notice-message { font-size: 0.9rem; color: var(--ink); overflow-wrap: anywhere; }
+.notice-action {
+  border: 0; border-radius: 999px; padding: 0.35rem 0.8rem; min-height: 34px; cursor: pointer; font: inherit; font-weight: 700; font-size: 0.85rem;
+  background: color-mix(in srgb, var(--st) 12%, transparent); color: var(--st);
+}
+.notice-action:hover { background: color-mix(in srgb, var(--st) 20%, transparent); }
+.notice-close {
+  border: 0; background: transparent; color: var(--muted-2); width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; cursor: pointer;
+}
+.notice-close:hover { background: color-mix(in srgb, var(--st) 10%, transparent); color: var(--ink); }
+.notice-timer {
+  position: absolute; left: 0; bottom: 0; height: 3px; width: 100%; transform-origin: left center;
+  background: linear-gradient(90deg, var(--blossom-petal), var(--st)); opacity: 0.75;
+  animation-name: notice-timer; animation-timing-function: linear; animation-fill-mode: forwards;
+}
+@keyframes notice-in { from { opacity: 0; transform: translateY(14px) scale(0.97); } to { opacity: 1; transform: none; } }
+@keyframes notice-timer { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+@keyframes blossom-open { from { transform: rotate(-80deg) scale(0.3); opacity: 0; } to { transform: none; opacity: 1; } }
+
+.alert {
+  display: flex; align-items: flex-start; gap: 0.6rem; background: var(--st-wash); color: var(--ink);
+  border: 1px solid color-mix(in srgb, var(--st) 22%, transparent);
+}
+.alert-blossom { margin-top: 0.05rem; }
+.alert-text { flex: 1; min-width: 0; }
+.alert-error .alert-text { color: var(--st); }
+
+@media (max-width: 899px) {
+  .notices { left: 50%; right: auto; transform: translateX(-50%); bottom: calc(1rem + env(safe-area-inset-bottom)); width: min(420px, calc(100vw - 1.5rem)); }
+  /* Above the bottom tab bar and the + button in the app. */
+  body:has(.tabbar) .notices { bottom: calc(150px + env(safe-area-inset-bottom)); }
+}
+
+/* ---------- 404 (v1.5) ---------- */
+.auth-top a.brand { text-decoration: none; color: inherit; }
+.nf-body { flex: 1; display: grid; place-items: center; padding: 2rem 0; }
+.nf-card { text-align: center; max-width: 480px; padding-top: 1.75rem; }
+.nf-code {
+  margin: 0 0 0.5rem; display: flex; align-items: center; justify-content: center; gap: 0.3rem;
+  font-size: clamp(4.5rem, 16vw, 6.5rem); font-weight: 700; line-height: 1; letter-spacing: -0.02em;
+  background: linear-gradient(160deg, #f472b6 0%, #be185d 70%); -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.nf-blossom { --blossom-petal: #f9a8c9; --blossom-heart: #fff4f8; --blossom-ink: #be185d; filter: drop-shadow(0 8px 18px rgba(190, 24, 93, 0.25)); animation: nf-spin 26s linear infinite; }
+.nf-blossom .blossom-petals path:nth-child(odd) { fill: #fbc0d6; }
+.nf-path { display: grid; gap: 0.25rem; justify-items: center; margin: 0 0 1.2rem; }
+.nf-path code {
+  max-width: 100%; overflow-wrap: anywhere; padding: 0.3rem 0.7rem; border-radius: 999px; font-size: 0.85rem;
+  background: var(--accent-soft); color: var(--accent-text); border: 1px dashed var(--accent-line);
+}
+.nf-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; justify-content: center; }
+.nf-actions .btn { display: inline-flex; align-items: center; gap: 0.4rem; text-decoration: none; }
+@keyframes nf-spin { to { transform: rotate(360deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .notice, .notice-blossom, .nf-blossom { animation: none; }
+}

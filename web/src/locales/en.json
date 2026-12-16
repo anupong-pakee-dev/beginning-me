@@ -389,5 +389,37 @@
     "contactTitle": "Contact",
     "contactText": "For questions or to delete your account, contact",
     "contactNone": "For questions or to delete your account, contact the developer, {{owner}}."
+  },
+  "notice": {
+    "kind": {
+      "success": "Done",
+      "error": "Something went wrong",
+      "warning": "Heads up",
+      "info": "For your information"
+    },
+    "close": "Close notice",
+    "open": "Open",
+    "offlineTitle": "You're offline",
+    "offline": "No internet connection. Saving won't work until you're back online.",
+    "online": "Back online",
+    "entryAdded": "Saved “{{name}}”",
+    "entryUpdated": "Updated “{{name}}”",
+    "entryDeleted": "Deleted “{{name}}”",
+    "withNote": "Saved, with a note in note_me",
+    "deleteFailed": "Couldn't delete",
+    "goalAdded": "Created the goal “{{name}}”",
+    "goalUpdated": "Updated the goal “{{name}}”",
+    "goalDeleted": "Deleted the goal “{{name}}”",
+    "depositAdded": "Saved {{amount}} into “{{name}}”",
+    "depositUpdated": "Changed the deposit to {{amount}}",
+    "depositDeleted": "Deleted the {{amount}} deposit",
+    "todoMade": "Made the monthly to-do list for “{{name}}” in note_me"
+  },
+  "notFound": {
+    "title": "Page not found",
+    "body": "The page you're looking for may have drifted off on the wind like a sakura petal. Let's start again from the home page.",
+    "address": "Address opened",
+    "home": "Back to home",
+    "back": "Go back"
   }
 }
