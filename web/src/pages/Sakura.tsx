@@ -36,7 +36,7 @@ function LedgerTree() {
 
   const m = months?.[idx];
   const stage = m ? sakuraStage(m.income, m.expense) : 'empty';
-  const level = m ? sakuraLevel(m.income, m.expense) : 0.3;
+  const level = m ? sakuraLevel(m.income, m.expense) : null;
   const stageName = t(`sakura.stage.${stage}`);
 
   return (
@@ -89,7 +89,7 @@ function LedgerTree() {
                 </span>
               </div>
               <div className="meter" aria-hidden="true">
-                <span style={{ width: `${Math.round(level * 100)}%` }} />
+                <span style={{ width: `${Math.round((level ?? 0) * 100)}%` }} />
               </div>
             </section>
 
@@ -106,7 +106,7 @@ function LedgerTree() {
                         {t(`sakura.stage.${st}`)} · {t('sakura.kept', { pct: keptPct(mm) })}
                       </span>
                       <span className="meter" aria-hidden="true">
-                        <span style={{ width: `${Math.round(sakuraLevel(mm.income, mm.expense) * 100)}%` }} />
+                        <span style={{ width: `${Math.round((sakuraLevel(mm.income, mm.expense) ?? 0) * 100)}%` }} />
                       </span>
                     </button>
                   );
@@ -159,7 +159,7 @@ function SavingsTree() {
   return (
     <div className="sakura-body">
       <section className="sakura-scene-card">
-        <SakuraTree level={level} label={t('sakura.savings.sceneLabel', { name, stage: stageName })} />
+        <SakuraTree level={stage === 'empty' ? null : level} label={t('sakura.savings.sceneLabel', { name, stage: stageName })} />
         <span className="sakura-badge stage-bloom" aria-hidden="true">
           {stage === 'reached' && '✓ '}
           {stageName}

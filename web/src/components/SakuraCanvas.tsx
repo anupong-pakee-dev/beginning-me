@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { branchGrowth, buildTree, layoutTree, openBlossoms, ROOT_Y, SCENE_W } from '../lib/sakura';
+import { branchGrowth, buildTree, layoutTree, openBlossoms, ROOT_Y, SCENE_W, type BloomLevel } from '../lib/sakura';
 
 const TAU = Math.PI * 2;
 const BARK = ['#3b2129', '#422530', '#4a2a35', '#53303b', '#5d3642', '#683d4a', '#734552', '#7e4d5b'];
@@ -62,7 +62,7 @@ function makeFlower([tip, base]: [string, string]) {
  * The living part of the sakura scene: the tree grows once, then flowers open or
  * drop to match `level` while the branches sway. Still picture with reduced motion.
  */
-export function SakuraCanvas({ level }: { level: number }) {
+export function SakuraCanvas({ level }: { level: BloomLevel }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const levelRef = useRef(level);
   const redraw = useRef<() => void>(() => {});

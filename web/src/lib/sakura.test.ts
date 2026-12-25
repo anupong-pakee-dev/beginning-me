@@ -9,6 +9,12 @@ describe('sakura level and stage', () => {
     expect(sakuraLevel(0, 50)).toBe(0);
   });
 
+  it('shows a month without entries as an empty tree', () => {
+    expect(sakuraLevel(0, 0)).toBeNull();
+    expect(openBlossoms(null, 1000)).toBe(0);
+    expect(buildGround(null)).toEqual({ carpet: ['', ''], falling: [], fallen: [] });
+  });
+
   it('names the stage', () => {
     expect(sakuraStage(4_500_000, 3_255_000)).toBe('full'); // kept 28%
     expect(sakuraStage(4_000_000, 3_550_000)).toBe('fall'); // kept 11%

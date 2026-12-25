@@ -6,16 +6,19 @@
 
 export type SakuraStage = 'empty' | 'full' | 'bloom' | 'fall' | 'bare';
 
+/** 0 bare … 1 full bloom, or null when there is nothing to show yet: no flowers, and none fallen either. */
+export type BloomLevel = number | null;
+
 /** Savings 35%+ → full bloom; ~ -5% (spent more than earned) → bare. */
-export function sakuraLevel(income: number, expense: number): number {
-  if (income <= 0) return expense > 0 ? 0 : 0.3;
+export function sakuraLevel(income: number, expense: number): BloomLevel {
+  if (income <= 0) return expense > 0 ? 0 : null;
   const saved = (income - expense) / income;
   return Math.max(0, Math.min(1, (saved + 0.05) / 0.4));
 }
 
 export function sakuraStage(income: number, expense: number): SakuraStage {
-  if (income <= 0 && expense <= 0) return 'empty';
   const level = sakuraLevel(income, expense);
+  if (level === null) return 'empty';
   if (level >= 0.75) return 'full';
   if (level >= 0.45) return 'bloom';
   if (level >= 0.15) return 'fall';
@@ -211,12 +214,14 @@ export function buildTree(treeSeed = TREE_SEED): SakuraTreeShape {
 }
 
 /** How many blossoms are open at a bloom level (0 bare … 1 all). Curved, because the crown looks full well before every flower is out. */
-export function openBlossoms(level: number, total: number) {
+export function openBlossoms(level: BloomLevel, total: number) {
+  if (level === null) return 0;
   return Math.round(total * (0.006 + 0.994 * Math.max(0, Math.min(1, level)) ** 1.5));
 }
 
 /** Petal carpet, falling petals and dry leaves: more of them as the tree empties. */
-export function buildGround(level: number): SakuraGround {
+export function buildGround(level: BloomLevel): SakuraGround {
+  if (level === null) return { carpet: ['', ''], falling: [], fallen: [] };
   const R = seeded(7);
   const carpet: [string, string] = ['', ''];
   const nCarpet = Math.round(120 + 380 * (1 - level));

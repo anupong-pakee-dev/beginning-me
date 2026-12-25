@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { buildGround, SCENE_H, SCENE_W } from '../lib/sakura';
+import { buildGround, SCENE_H, SCENE_W, type BloomLevel } from '../lib/sakura';
 import { SakuraCanvas } from './SakuraCanvas';
 
 const PETAL = 'M0 0C-4.5 -2.5 -6.5 -8 -4 -13C-2.5 -14.5 -1 -13.5 0 -11.5C1 -13.5 2.5 -14.5 4 -13C6.5 -8 4.5 -2.5 0 0Z';
@@ -10,8 +10,8 @@ const STARS: [number, number, number, number][] = [
   [118, 120, 0.7, 2.9], [300, 160, 0.7, 1.6], [46, 196, 0.6, 0.3], [240, 12, 0.7, 2.4],
 ];
 
-/** The tree for one bloom level (0 bare … 1 full). Decorative; the page gives the text alternative. */
-export function SakuraTree({ level, label }: { level: number; label: string }) {
+/** The tree for one bloom level (0 bare … 1 full, null before the first entry). Decorative; the page gives the text alternative. */
+export function SakuraTree({ level, label }: { level: BloomLevel; label: string }) {
   const s = useMemo(() => buildGround(level), [level]);
   return (
     <div className="scene" role="img" aria-label={label}>
