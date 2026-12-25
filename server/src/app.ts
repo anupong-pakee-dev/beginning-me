@@ -2,7 +2,6 @@ import fs from 'node:fs';
 import path from 'node:path';
 import Fastify, { type FastifyInstance, type FastifyServerOptions } from 'fastify';
 import cookie from '@fastify/cookie';
-import fastifyStatic from '@fastify/static';
 import type { Config } from './config.js';
 import type { Db } from './shared/db.js';
 import { ConsoleEmailProvider, EmailService, ResendEmailProvider, type EmailProvider } from './shared/email/index.js';
@@ -194,7 +193,11 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   // ── built frontend (production) ───────────────────────
   const webDist = config.webDistDir;
   const hasWeb = !!webDist && fs.existsSync(path.join(webDist, 'index.html'));
-  if (hasWeb) await app.register(fastifyStatic, { root: webDist!, wildcard: false });
+  if (hasWeb) {
+    // Loaded only here: Vercel serves the web app itself, and its module loader cannot load this package.
+    const { default: fastifyStatic } = await import('@fastify/static');
+    await app.register(fastifyStatic, { root: webDist!, wildcard: false });
+  }
 
   app.setNotFoundHandler((req, reply) => {
     if (req.url.startsWith('/api/') || !hasWeb || req.method !== 'GET') {
