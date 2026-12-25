@@ -98,7 +98,7 @@ export function Charts() {
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart
                 data={data}
-                margin={{ top: 8, right: 12, bottom: 0, left: 0 }}
+                margin={{ top: 8, right: 26, bottom: 0, left: 0 }}
                 onClick={(state) => {
                   const idx = state?.activeTooltipIndex;
                   if (idx !== undefined && idx !== null) setSelected(data[Number(idx)]?.month ?? null);
@@ -115,7 +115,7 @@ export function Charts() {
                   </linearGradient>
                 </defs>
                 <CartesianGrid vertical={false} stroke="var(--line-3)" />
-                <XAxis dataKey="month" tickFormatter={(m: string) => formatMonthAxis(m, locale)} tick={{ fill: 'var(--muted-2)', fontSize: 12 }} axisLine={{ stroke: 'var(--line)' }} tickLine={false} interval={0} />
+                <XAxis dataKey="month" tickFormatter={(m: string) => formatMonthAxis(m, locale)} tick={{ fill: 'var(--muted-2)', fontSize: 12 }} axisLine={{ stroke: 'var(--line)' }} tickLine={false} interval="preserveStartEnd" minTickGap={8} />
                 {/* Not zero-based on purpose: the rises and dips between months are what matters here. */}
                 <YAxis domain={['auto', 'auto']} tickFormatter={(v: number) => compactBaht(v, locale)} tick={{ fill: 'var(--muted-2)', fontSize: 12 }} axisLine={false} tickLine={false} width={52} />
                 {selected && <ReferenceLine x={selected} stroke="var(--accent-line)" strokeDasharray="4 4" />}
