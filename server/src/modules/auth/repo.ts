@@ -20,7 +20,7 @@ export interface SessionRow {
   ssoCheckedAt: Date | null;
 }
 
-/** Stored as the password of accounts made through note_me: never matches (it is not an argon2 hash). */
+/** Stored as the password of accounts made through note_me and of trial accounts: never matches (it is not an argon2 hash). */
 export const NO_PASSWORD = '!sso';
 
 export type TokenPurpose = 'verify_email' | 'reset_password';
@@ -90,6 +90,21 @@ export class AuthRepo {
       [u.email, u.passwordHash, u.locale],
     );
     return rows[0];
+  }
+
+  /** A trial account (demo mode): marked in `settings`, and has no password. */
+  async createDemoUser(u: { email: string; locale: Locale }, now: Date): Promise<UserRow> {
+    const rows = await this.db.query<UserRow>(
+      `INSERT INTO users (email, password_hash, locale, email_verified_at, settings, created_at)
+       VALUES ($1, $2, $3, $4, '{"demo": true}'::jsonb, $4) RETURNING ${USER_COLS}`,
+      [u.email, NO_PASSWORD, u.locale, now],
+    );
+    return rows[0];
+  }
+
+  /** Permanently removes trial accounts made before `before`, with all their data. */
+  async deleteDemoUsers(before: Date): Promise<void> {
+    await this.db.query(`DELETE FROM users WHERE settings @> '{"demo": true}'::jsonb AND created_at < $1`, [before]);
   }
 
   async updateUser(

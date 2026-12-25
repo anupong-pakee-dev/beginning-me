@@ -7,6 +7,8 @@ interface AuthState {
   loading: boolean;
   /** Set when sign-in goes through note_me. */
   sso: AuthConfig['sso'];
+  /** This is a public demo server. */
+  demo: boolean;
   /** True after "sign out" on this page: don't sign straight back in through note_me. */
   signedOut: boolean;
   setUser(u: User | null): void;
@@ -20,6 +22,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUserState] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const [sso, setSso] = useState<AuthConfig['sso'] | undefined>(undefined);
+  const [demo, setDemo] = useState(false);
   const [signedOut, setSignedOut] = useState(false);
 
   const setUser = useCallback((u: User | null) => {
@@ -48,12 +51,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     refresh().catch(() => setLoading(false));
     api
       .authConfig()
-      .then((c) => setSso(c.sso))
+      .then((c) => {
+        setDemo(c.demo);
+        setSso(c.sso);
+      })
       .catch(() => setSso(null));
   }, [refresh]);
 
   return (
-    <Ctx.Provider value={{ user, loading: loading || sso === undefined, sso: sso ?? null, signedOut, setUser, refresh, logout }}>
+    <Ctx.Provider value={{ user, loading: loading || sso === undefined, sso: sso ?? null, demo, signedOut, setUser, refresh, logout }}>
       {children}
     </Ctx.Provider>
   );

@@ -22,6 +22,10 @@ pg.types.setTypeParser(1082, (v) => v);
 
 export function createPgDb(connectionString: string): Db {
   const pool = new pg.Pool({ connectionString });
+  // Hosted databases drop connections when they go to sleep. Without a listener that
+  // would end the process; the pool opens a new connection for the next query.
+  const lost = (err: Error) => console.warn(`PostgreSQL connection lost: ${err.message}`);
+  pool.on('error', lost);
   const wrap = (q: pg.Pool | pg.PoolClient): Omit<Db, 'transaction' | 'close'> => ({
     async query<T>(sql: string, params: unknown[] = []) {
       const res = await q.query(sql, params);
@@ -35,6 +39,7 @@ export function createPgDb(connectionString: string): Db {
     ...wrap(pool),
     async transaction(fn) {
       const client = await pool.connect();
+      client.on('error', lost); // the pool only listens while the connection is idle
       try {
         await client.query('BEGIN');
         const tx: Db = {
@@ -46,9 +51,10 @@ export function createPgDb(connectionString: string): Db {
         await client.query('COMMIT');
         return result;
       } catch (err) {
-        await client.query('ROLLBACK');
+        await client.query('ROLLBACK').catch(() => {}); // fails when the connection is gone; keep the first error
         throw err;
       } finally {
+        client.off('error', lost);
         client.release();
       }
     },

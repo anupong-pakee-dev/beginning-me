@@ -25,7 +25,7 @@ export interface TestCtx {
   close(): Promise<void>;
 }
 
-export async function setup(opts: { rateLimit?: boolean; sso?: SsoClient } = {}): Promise<TestCtx> {
+export async function setup(opts: { rateLimit?: boolean; sso?: SsoClient; demo?: boolean } = {}): Promise<TestCtx> {
   const db = await createPgliteDb();
   await migrateUp(db);
   const mail = new MemoryEmailProvider();
@@ -34,6 +34,7 @@ export async function setup(opts: { rateLimit?: boolean; sso?: SsoClient } = {})
     ...loadConfig({
       NODE_ENV: 'test',
       APP_URL: 'http://app.test',
+      ...(opts.demo ? { DEMO_MODE: 'true' } : {}),
       ...(opts.sso ? { SSO_ISSUER: 'https://notes.test', SSO_CLIENT_ID: 'budget', SSO_CLIENT_SECRET: 's'.repeat(40) } : {}),
     }),
     rateLimitEnabled: opts.rateLimit ?? false,

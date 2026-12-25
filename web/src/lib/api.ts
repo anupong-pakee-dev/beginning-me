@@ -14,6 +14,8 @@ export interface User {
 /** How people sign in here: null = this app's own email + password; otherwise through note_me. */
 export interface AuthConfig {
   sso: { provider: 'note_me'; appUrl: string; accountUrl: string; registerUrl: string; forgotUrl: string } | null;
+  /** Public demo: trial accounts are open to anyone, and no emails are sent. */
+  demo: boolean;
 }
 
 /** Full-page address that starts sign-in at note_me and comes back to `next`. */
@@ -136,6 +138,8 @@ export const api = {
   register: (b: { email: string; password: string; locale: Locale }) =>
     request<{ user: User }>('POST', '/auth/register', b),
   login: (b: { email: string; password: string; locale?: Locale }) => request<{ user: User }>('POST', '/auth/login', b),
+  /** Demo mode: a new trial account with sample data. */
+  startDemo: (b: { locale: Locale }) => request<{ user: User }>('POST', '/auth/demo', b),
   logout: () => request<{ ok: true }>('POST', '/auth/logout'),
   verifyEmail: (token: string) => request<{ ok: true }>('POST', '/auth/verify-email', { token }),
   resendVerification: () => request<{ ok: true }>('POST', '/auth/resend-verification'),

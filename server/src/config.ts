@@ -24,6 +24,8 @@ export interface Config {
   featureFlags: Record<string, boolean>;
   /** Built frontend (web/dist). Served by the API server when present. */
   webDistDir?: string;
+  /** Public demo: anyone can open a trial account with sample data. Not available together with `sso`. */
+  demoMode: boolean;
   /** Sign in with a note_me account (single sign-on). Null = this app's own email + password sign-in. */
   sso: SsoConfig | null;
 }
@@ -77,7 +79,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const appEnv = (env.NODE_ENV as AppEnv) || 'development';
   const isProd = appEnv === 'production';
   const provider = (env.EMAIL_PROVIDER as Config['email']['provider']) || 'console';
-  const appUrl = (env.APP_URL ?? 'http://localhost:5173').replace(/\/$/, '');
+  const appUrl = (env.APP_URL || env.RENDER_EXTERNAL_URL || 'http://localhost:5173').replace(/\/$/, '');
   return {
     env: appEnv,
     port: Number(env.PORT ?? 3000),
@@ -96,6 +98,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     rateLimitEnabled: bool(env.RATE_LIMIT_ENABLED, true),
     featureFlags: parseFeatureFlags(env.FEATURE_FLAGS),
     webDistDir: env.WEB_DIST_DIR ?? path.resolve('..', 'web', 'dist'),
+    demoMode: bool(env.DEMO_MODE, false),
     sso: loadSso(env, appUrl),
   };
 }

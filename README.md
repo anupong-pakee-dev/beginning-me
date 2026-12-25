@@ -21,7 +21,7 @@ npm run dev
 | คำสั่ง | ทำอะไร |
 |---|---|
 | `npm run dev` | รัน API + เว็บพร้อมกัน |
-| `npm test` | ทดสอบทั้งหมด (server 69 ข้อ + web 27 ข้อ) |
+| `npm test` | ทดสอบทั้งหมด (server 77 ข้อ + web 27 ข้อ) |
 | `npm run build` | build เว็บ (`web/dist`) และ API (`server/dist`) |
 | `npm start` | รัน API แบบ production — เสิร์ฟหน้าเว็บจาก `web/dist` ด้วย |
 | `npm run migrate` | รัน migration · `npm run migrate:down -w server` ย้อน 1 ขั้น |
@@ -31,6 +31,18 @@ npm run dev
 1. ตั้งค่าตาม `server/.env.example` อย่างน้อย: `NODE_ENV=production`, `DATABASE_URL=postgres://…`, `APP_URL=https://your-domain`, `EMAIL_PROVIDER=resend` + `RESEND_API_KEY`
 2. `npm run build` แล้ว `npm start`
 3. วางหลัง reverse proxy ที่ทำ HTTPS (ตั้ง `TRUST_PROXY=true`) — cookie เป็น `Secure` อัตโนมัติใน production และมี HSTS/CSP
+
+## Demo ฟรี (Render + Neon)
+
+[render.yaml](render.yaml) ตั้งค่าทุกอย่างไว้แล้ว ต้องใส่เองแค่ `DATABASE_URL`
+
+1. สร้างโปรเจกต์ที่ [Neon](https://neon.com) (region Singapore ให้ใกล้ Render) แล้วคัดลอก connection string
+2. ที่ [Render](https://dashboard.render.com) เลือก **New → Blueprint** เลือก repo นี้ แล้ววาง connection string ในช่อง `DATABASE_URL`
+
+- `DEMO_MODE=true` เพิ่มปุ่ม **ทดลองใช้ทันที** (บัญชีแยกของแต่ละคน พร้อมข้อมูลตัวอย่าง 6 เดือน) และป้ายบอกว่าเป็นเดโม ซ่อนการยืนยันอีเมลและลืมรหัสผ่านเพราะเดโมไม่ส่งอีเมล ใช้พร้อม `SSO_ISSUER` ไม่ได้
+- บัญชีทดลองใช้ได้ 7 วัน บัญชีที่หมดอายุจะถูกลบถาวรเมื่อมีคนกดทดลองใช้ครั้งถัดไป บัญชีที่สมัครเองไม่ถูกลบอัตโนมัติ
+- `APP_URL` ไม่ต้องตั้งบน Render (ใช้ `RENDER_EXTERNAL_URL` ให้เอง) ยกเว้นใช้โดเมนของตัวเอง
+- แพ็กเกจฟรีของ Render จะหลับเมื่อไม่มีคนเข้า 15 นาที การเปิดครั้งแรกหลังจากนั้นอาจรอถึงราว 1 นาที
 
 ## เข้าสู่ระบบด้วยบัญชี note_me (SSO)
 

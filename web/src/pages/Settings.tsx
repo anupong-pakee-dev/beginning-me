@@ -35,7 +35,7 @@ export function Settings() {
   const { t } = useTranslation();
   const locale = useLocale();
   const { error, field } = useErrorText();
-  const { user, logout, sso } = useAuth();
+  const { user, logout, sso, demo } = useAuth();
   const nav = useNavigate();
   const [current, setCurrent] = useState('');
   const [next, setNext] = useState('');
@@ -92,9 +92,9 @@ export function Settings() {
                 <div className="muted small">{t('settings.memberSince', { date: formatDate(user.createdAt.slice(0, 10), locale) })}</div>
               </div>
             </div>
-            {user.emailVerified ? (
+            {user.settings.demo ? null : user.emailVerified ? (
               <span className="pill pill-ok">✓ {t('settings.verified')}</span>
-            ) : resendMsg ? (
+            ) : demo ? null : resendMsg ? (
               <Alert kind="info">{resendMsg}</Alert>
             ) : (
               <div className="banner" role="status">
@@ -127,7 +127,7 @@ export function Settings() {
                 {t('settings.ssoOpen')}
               </a>
             </section>
-          ) : (
+          ) : user.settings.demo ? null : (
             <section className="card">
               <h2>{t('settings.changePassword')}</h2>
               <form onSubmit={pw.onSubmit} noValidate>

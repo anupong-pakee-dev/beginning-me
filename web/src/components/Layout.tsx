@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth';
 import { api } from '../lib/api';
+import { DemoNotice } from './DemoNotice';
 import { LanguageSwitcher, useErrorText } from './common';
 import { Icon, type IconName } from './Icon';
 import { SiteFooter } from './SiteFooter';
@@ -58,7 +59,7 @@ function Brand() {
 
 export function Layout() {
   const { t } = useTranslation();
-  const { user, logout, sso } = useAuth();
+  const { user, logout, sso, demo } = useAuth();
   const nav = useNavigate();
   const links = (className: string, iconSize: number) => [
     ...NAV.map((n) => (
@@ -107,7 +108,12 @@ export function Layout() {
           <Brand />
           <LanguageSwitcher />
         </header>
-        {user && !user.emailVerified && (
+        {demo && (
+          <div className="container" style={{ paddingBottom: 0 }}>
+            <DemoNotice />
+          </div>
+        )}
+        {user && !user.emailVerified && !demo && (
           <div className="container" style={{ paddingBottom: 0 }}>
             <VerifyBanner />
           </div>

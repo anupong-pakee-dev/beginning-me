@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import type { EmailService } from '../../shared/email/index.js';
 import { AppError } from '../../shared/errors.js';
 import type { EventBus } from '../../shared/events.js';
@@ -10,6 +11,12 @@ import type { SsoClient, SsoGrant, SsoUser } from './sso.js';
 
 export const VERIFY_TOKEN_TTL_MS = 24 * 60 * 60 * 1000; // ≈ 24 hours
 export const RESET_TOKEN_TTL_MS = 30 * 60 * 1000; // ≈ 30 minutes
+
+/** How long a trial account (demo mode) lasts. */
+export const DEMO_DAYS = 7;
+
+/** Fills a new trial account with sample data. */
+export type DemoSeed = (userId: string, locale: Locale) => Promise<void>;
 
 export function toPublicUser(u: UserRow): PublicUser {
   const iso = (d: Date | string | null) => (d ? new Date(d).toISOString() : null);
@@ -49,9 +56,14 @@ export class AuthService {
     return this.d.clock.now();
   }
 
-  private async startSession(userId: string, userAgent?: string, ssoSessionId?: string): Promise<string> {
+  private async startSession(
+    userId: string,
+    userAgent?: string,
+    ssoSessionId?: string,
+    days = this.d.sessionTtlDays,
+  ): Promise<string> {
     const token = randomToken();
-    const expires = new Date(this.now().getTime() + this.d.sessionTtlDays * 86_400_000);
+    const expires = new Date(this.now().getTime() + days * 86_400_000);
     const sso = ssoSessionId ? { sessionId: ssoSessionId, checkedAt: this.now() } : undefined;
     await this.d.repo.createSession(userId, sha256(token), expires, userAgent, sso);
     return token;
@@ -132,6 +144,14 @@ export class AuthService {
     return { user: toPublicUser(user), sessionToken: await this.startSession(user.id, userAgent) };
   }
 
+  /** Opens a new trial account with sample data, and clears out expired ones. */
+  async startDemo(locale: Locale, seed: DemoSeed, userAgent?: string): Promise<SessionResult> {
+    await this.d.repo.deleteDemoUsers(new Date(this.now().getTime() - DEMO_DAYS * 86_400_000));
+    const user = await this.d.repo.createDemoUser({ email: `demo-${randomUUID().slice(0, 13)}@demo.invalid`, locale }, this.now());
+    await seed(user.id, locale);
+    return { user: toPublicUser(user), sessionToken: await this.startSession(user.id, userAgent, undefined, DEMO_DAYS) };
+  }
+
   async login(input: { email: string; password: string; locale?: Locale }, userAgent?: string): Promise<SessionResult> {
     let user = await this.d.repo.findUserByEmail(input.email);
     // Always run a hash check so response time doesn't reveal whether the email exists.
@@ -202,7 +222,7 @@ export class AuthService {
   /** Same outcome whether or not the account exists. Only verified emails receive a link. */
   async forgotPassword(email: string): Promise<void> {
     const user = await this.d.repo.findUserByEmail(email);
-    if (!user || !user.emailVerifiedAt) return;
+    if (!user || !user.emailVerifiedAt || user.settings?.demo) return;
     await this.issueToken(user, 'reset_password');
   }
 

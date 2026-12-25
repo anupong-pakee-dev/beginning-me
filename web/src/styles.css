@@ -209,6 +209,12 @@ input[aria-invalid='true'] { border-color: var(--neg); }
   background: var(--warn-bg); color: var(--warn); padding: 0.6rem 0.9rem; font-size: 0.9rem; border-radius: 12px;
 }
 .banner .btn-link { color: var(--warn); }
+.demo-notice { flex-wrap: nowrap; text-align: left; }
+.demo-notice > .icon, .demo-notice > svg { flex: none; }
+.demo-pill { flex: none; border: 1px solid currentColor; }
+.demo-text { min-width: 0; }
+.auth-card .demo-notice { margin-bottom: 1rem; }
+.demo-or { text-align: center; margin: 1rem 0; font-size: 0.9rem; color: var(--muted); }
 .pill { display: inline-block; border-radius: 999px; padding: 0.1rem 0.6rem; font-size: 0.85rem; font-weight: 600; }
 .pill-ok { background: var(--ok-soft); color: var(--ok); }
 .pill-warn { background: var(--warn-bg); color: var(--warn); }

@@ -14,7 +14,7 @@ import { AppError } from '../../shared/errors.js';
 import type { RateLimiter } from '../../shared/rateLimit.js';
 import { randomToken } from '../../shared/security.js';
 import { emailSchema, localeSchema, parse, passwordSchema, tokenSchema } from '../../shared/validation.js';
-import type { AuthService } from './service.js';
+import type { AuthService, DemoSeed } from './service.js';
 import { authorizeUrl, pkcePair, type SsoClient } from './sso.js';
 
 const MIN = 60_000;
@@ -31,8 +31,10 @@ export function authRoutes(deps: {
   limiter: RateLimiter;
   cookies: CookieOptions;
   sso?: { config: SsoConfig; client: SsoClient };
+  /** Set in demo mode: fills a new trial account with sample data. */
+  demoSeed?: DemoSeed;
 }): FastifyPluginAsync {
-  const { auth, limiter, cookies, sso } = deps;
+  const { auth, limiter, cookies, sso, demoSeed } = deps;
 
   /** With note_me sign-in on, this app has no passwords of its own. */
   const passwordSignIn = () => {
@@ -52,6 +54,7 @@ export function authRoutes(deps: {
             forgotUrl: `${sso.config.issuer}/forgot-password`,
           }
         : null,
+      demo: !!demoSeed,
     }));
 
     if (sso) {
@@ -129,6 +132,18 @@ export function authRoutes(deps: {
       setSessionCookie(reply, sessionToken, cookies);
       return reply.code(201).send({ user });
     });
+
+    if (demoSeed) {
+      /** Opens a trial account: no email or password, sample data, gone after a week. */
+      app.post('/demo', async (req, reply) => {
+        limiter.hit(`demo:${clientIp(req)}`, 10, 60 * MIN);
+        limiter.hit('demo:all', 300, 60 * MIN); // keeps a small free database from being filled up
+        const body = parse(z.object({ locale: localeSchema.optional() }), req.body);
+        const { user, sessionToken } = await auth.startDemo(body.locale ?? req.locale, demoSeed, req.headers['user-agent']);
+        setSessionCookie(reply, sessionToken, cookies);
+        return reply.code(201).send({ user });
+      });
+    }
 
     app.post('/verify-email', async (req) => {
       passwordSignIn();

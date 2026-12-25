@@ -83,7 +83,7 @@ async function ssoLogin(fake: FakeNoteMe, user = NOK, next = '/savings') {
 describe('sign-in through note_me', () => {
   it('without SSO configured the old sign-in works and the SSO routes do not exist', async () => {
     ctx = await setup();
-    expect((await new Agent(ctx!.app).get('/auth/config')).body).toEqual({ sso: null });
+    expect((await new Agent(ctx!.app).get('/auth/config')).body).toEqual({ sso: null, demo: false });
     expect((await ctx!.app.inject({ method: 'GET', url: '/api/v1/auth/sso/start' })).statusCode).toBe(404);
     await registered(ctx!.app, 'a@example.com');
   });

@@ -16,6 +16,7 @@ import { systemClock, type Clock } from './shared/time.js';
 import { AuthRepo } from './modules/auth/repo.js';
 import { AuthService } from './modules/auth/service.js';
 import { authRoutes } from './modules/auth/routes.js';
+import { demoSeeder } from './modules/auth/demo.js';
 import { HttpSsoClient, type NewNote, type SsoClient } from './modules/auth/sso.js';
 import { accountRoutes } from './modules/account/routes.js';
 import { LedgerRepo } from './modules/ledger/repo.js';
@@ -158,7 +159,13 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     return { ok: true };
   });
   await app.register(
-    authRoutes({ auth, limiter, cookies, sso: config.sso && ssoClient ? { config: config.sso, client: ssoClient } : undefined }),
+    authRoutes({
+      auth,
+      limiter,
+      cookies,
+      sso: config.sso && ssoClient ? { config: config.sso, client: ssoClient } : undefined,
+      demoSeed: config.demoMode && !config.sso ? demoSeeder({ ledger, savings, clock }) : undefined,
+    }),
     { prefix: '/api/v1/auth' },
   );
   await app.register(accountRoutes({ auth, limiter, flags }), { prefix: '/api/v1/account' });

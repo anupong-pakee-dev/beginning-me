@@ -4,6 +4,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../auth';
 import { Alert, Field, LanguageSwitcher, useErrorText, useSubmit } from '../components/common';
 import { AuthBackdrop } from '../components/AuthBackdrop';
+import { DemoNotice } from '../components/DemoNotice';
 import { Icon } from '../components/Icon';
 import { PetalRain } from '../components/PetalRain';
 import { SiteFooter } from '../components/SiteFooter';
@@ -51,6 +52,7 @@ function AuthShell({ title, subtitle, children, seed }: { title: string; subtitl
             </span>
             <h1>{title}</h1>
             {subtitle && <p className="auth-sub">{subtitle}</p>}
+            <DemoNotice />
             {children}
           </main>
         </div>
@@ -85,6 +87,29 @@ function SsoLoginPage() {
   );
 }
 
+/** Demo servers: straight in to a trial account with sample data. */
+function DemoStart() {
+  const { t } = useTranslation();
+  const locale = useLocale();
+  const { setUser } = useAuth();
+  const nav = useNavigate();
+  const { pending, err, onSubmit } = useSubmit(async () => {
+    const { user } = await api.startDemo({ locale });
+    setUser(user);
+    nav('/');
+  });
+  return (
+    <form onSubmit={onSubmit} className="demo-start">
+      <FormError err={err} fields={[]} />
+      <button className="btn btn-primary btn-block" disabled={pending}>
+        {t(pending ? 'demo.starting' : 'demo.start')}
+      </button>
+      <p className="auth-note">{t('demo.startHint')}</p>
+      <p className="demo-or">{t('demo.or')}</p>
+    </form>
+  );
+}
+
 export function LoginPage() {
   const { sso } = useAuth();
   return sso ? <SsoLoginPage /> : <PasswordLoginPage />;
@@ -93,7 +118,7 @@ export function LoginPage() {
 function PasswordLoginPage() {
   const { t } = useTranslation();
   const locale = useLocale();
-  const { setUser } = useAuth();
+  const { setUser, demo } = useAuth();
   const nav = useNavigate();
   const { field } = useErrorText();
   const [email, setEmail] = useState('');
@@ -106,6 +131,7 @@ function PasswordLoginPage() {
 
   return (
     <AuthShell title={t('auth.login.welcome')} subtitle={t('auth.login.subtitle')}>
+      {demo && <DemoStart />}
       <form onSubmit={onSubmit} noValidate>
         <FormError err={err} fields={['email', 'password']} />
         <Field label={t('auth.email')} name="email" type="email" autoComplete="email" placeholder="you@example.com" required value={email} onChange={(e) => setEmail(e.target.value)} error={field(err, 'email')} />
@@ -116,12 +142,12 @@ function PasswordLoginPage() {
           autoComplete="current-password"
           required
           revealable
-          labelAside={<Link to="/forgot-password">{t('auth.login.forgot')}</Link>}
+          labelAside={demo ? undefined : <Link to="/forgot-password">{t('auth.login.forgot')}</Link>}
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           error={field(err, 'password')}
         />
-        <button className="btn btn-primary btn-block" disabled={pending}>
+        <button className={`btn btn-block ${demo ? 'btn-ghost' : 'btn-primary'}`} disabled={pending}>
           {t('auth.login.submit')}
         </button>
       </form>
@@ -135,7 +161,7 @@ function PasswordLoginPage() {
 export function RegisterPage() {
   const { t } = useTranslation();
   const locale = useLocale();
-  const { setUser } = useAuth();
+  const { setUser, demo } = useAuth();
   const nav = useNavigate();
   const { field } = useErrorText();
   const [email, setEmail] = useState('');
@@ -190,7 +216,7 @@ export function RegisterPage() {
         <button className="btn btn-primary btn-block" disabled={pending}>
           {t('auth.register.submit')}
         </button>
-        <p className="auth-note">{t('auth.register.verifyNote')}</p>
+        {!demo && <p className="auth-note">{t('auth.register.verifyNote')}</p>}
       </form>
       <p className="auth-links">
         {t('auth.register.haveAccount')} <Link to="/login">{t('auth.register.toLogin')}</Link>

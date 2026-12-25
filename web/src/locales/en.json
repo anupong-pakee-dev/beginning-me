@@ -84,6 +84,15 @@
       "error": "Signing in with note_me didn't work. Please try again."
     }
   },
+  "demo": {
+    "label": "Demo",
+    "notice": "Don't enter real financial data or a password you use elsewhere. Data may be deleted at any time.",
+    "trialNotice": "Trial account with made-up data, open for 7 days. Don't enter real financial data; once you sign out you can't get back in to it.",
+    "start": "Try it now",
+    "starting": "Preparing sample data…",
+    "startHint": "No sign-up needed. Comes with sample data to play with.",
+    "or": "or use your account"
+  },
   "banner": {
     "unverified": "Your email isn't verified yet — you can't reset a forgotten password until it is.",
     "resend": "Resend verification email",

@@ -1,0 +1,27 @@
+# Render Blueprint: the free public demo (API + web app in one service).
+# The database is PostgreSQL elsewhere (e.g. Neon): Render's free disk is wiped on every restart.
+services:
+  - type: web
+    name: beginning-me
+    runtime: node
+    plan: free
+    region: singapore
+    # NODE_ENV=production would skip the build tools without --include=dev.
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    # Not /api/health: that queries the database and would keep a sleeping free database awake.
+    healthCheckPath: /
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: NODE_ENV
+        value: production
+      - key: TRUST_PROXY
+        value: "true"
+      - key: DEMO_MODE
+        value: "true"
+      - key: EMAIL_PROVIDER
+        value: console
+      # Asked for in the Render dashboard; never commit it.
+      - key: DATABASE_URL
+        sync: false
