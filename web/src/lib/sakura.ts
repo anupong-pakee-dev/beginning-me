@@ -39,19 +39,45 @@ export function savingsStage(saved: number, target: number): SavingsStage {
 export interface FallingPetal { x: number; y: number; s: number; color: string; dur: number; delay: number }
 export interface FallenLeaf { x: number; y: number; r: number }
 
-export interface SakuraScene {
-  branches: string[];
-  back: [string, string, string];
-  backCenters: string;
-  dots: [string, string, string, string, string];
-  florets: [string, string, string];
-  centers: string;
-  flecks: string;
+export interface SakuraGround {
   carpet: [string, string];
   falling: FallingPetal[];
   fallen: FallenLeaf[];
-  flowerCount: number;
 }
+
+export interface Branch {
+  /** Index of the parent branch, -1 for the trunk. Parents always come first. */
+  parent: number;
+  /** Angle relative to the parent (absolute for the trunk), radians. */
+  turn: number;
+  len: number;
+  width: number;
+  depth: number;
+  curve: number;
+  phase: number;
+  /** When this branch starts and stops growing, 0..1 of the whole growth. */
+  from: number;
+  to: number;
+}
+
+export interface TreeBlossom {
+  branch: number;
+  /** Position along the branch (0..1), then an offset from it in scene units. */
+  t: number;
+  dx: number;
+  dy: number;
+  size: number;
+  rot: number;
+  /** Which flower drawing to use: 0 is the deepest pink. */
+  tint: number;
+  /** Drawn behind the branches. */
+  back: boolean;
+}
+
+export interface SakuraTreeShape { branches: Branch[]; blossoms: TreeBlossom[] }
+
+/** Where each branch is: x0 y0, control x y, x1 y1 (6 numbers per branch). */
+export type TreeLayout = Float32Array;
 
 export const SCENE_W = 350;
 export const SCENE_H = 420;
@@ -76,96 +102,122 @@ export function flower(x: number, y: number, pr: number, a0: number) {
   return o;
 }
 
-export function buildSakura(level: number): SakuraScene {
-  let seed = 7;
-  const R = () => {
+function seeded(seed: number) {
+  return () => {
     const x = Math.sin(seed++ * 12.9898 + 4.1) * 43758.5453;
     return x - Math.floor(x);
   };
+}
 
-  // ── branches: 6 levels of forking, then scaled to fit the frame ──
-  const LEN = [86, 66, 50, 37, 26, 17];
-  let br: string[][] = [];
-  let tips: [number, number][] = [];
-  let kx = 1;
-  let ky = 1;
-  const X = (x: number) => 176 + (x - 176) * kx;
-  const Y = (y: number) => 380 + (y - 380) * ky;
-  const grow = (x: number, y: number, a: number, d: number) => {
-    const len = LEN[d] * (0.85 + R() * 0.3);
-    const x2 = x + Math.cos(a) * len;
-    const y2 = y + Math.sin(a) * len;
-    const b = (R() - 0.5) * len * 0.4;
-    const mx = (x + x2) / 2 - Math.sin(a) * b;
-    const my = (y + y2) / 2 + Math.cos(a) * b;
-    br[d].push(`M${f(X(x))} ${f(Y(y))}Q${f(X(mx))} ${f(Y(my))} ${f(X(x2))} ${f(Y(y2))}`);
-    if (d >= 3) tips.push([X(x2), Y(y2)]);
-    if (d === 5) return;
-    const kids = d === 0 ? 3 : R() < 0.55 ? 2 : 3;
-    const spread = d === 0 ? 1.15 : 0.95 - d * 0.06;
+const TREE_SEED = 1039; // picked for a tall, even crown that fills the frame
+const ROOT_X = 176;
+export const ROOT_Y = 398;
+export const MAX_DEPTH = 7;
+
+/**
+ * Place every branch. `sway` bends the tree (0 = still); `grown` is 0..1.
+ * Children start at the current end of their parent, so growth and wind carry through.
+ */
+export function layoutTree(branches: Branch[], out: TreeLayout, time = 0, sway = 0, grown = 1): TreeLayout {
+  const angles = new Float32Array(branches.length);
+  branches.forEach((b, i) => {
+    const o = i * 6;
+    const root = b.parent < 0;
+    const x0 = root ? ROOT_X : out[b.parent * 6 + 4];
+    const y0 = root ? ROOT_Y : out[b.parent * 6 + 5];
+    const a = (root ? 0 : angles[b.parent]) + b.turn + Math.sin(time * 0.9 + b.phase * 0.35 + b.depth * 0.4) * sway * b.depth;
+    const len = b.len * branchGrowth(b, grown);
+    angles[i] = a;
+    const c = Math.cos(a);
+    const s = Math.sin(a);
+    out[o] = x0;
+    out[o + 1] = y0;
+    out[o + 2] = x0 + c * len * 0.5 - s * len * b.curve;
+    out[o + 3] = y0 + s * len * 0.5 + c * len * b.curve;
+    out[o + 4] = x0 + c * len;
+    out[o + 5] = y0 + s * len;
+  });
+  return out;
+}
+
+export function branchGrowth(b: Branch, grown: number) {
+  const t = Math.max(0, Math.min(1, (grown - b.from) / (b.to - b.from)));
+  return 1 - (1 - t) ** 3;
+}
+
+/** The full tree. Bloom level only decides how many of `blossoms` (in order) are open. */
+export function buildTree(treeSeed = TREE_SEED): SakuraTreeShape {
+  const R = seeded(treeSeed);
+  const rand = (a: number, b: number) => a + R() * (b - a);
+  const branches: Branch[] = [];
+
+  const grow = (parent: number, parentAngle: number, angle: number, len: number, width: number, depth: number, from: number) => {
+    const to = from + 0.35 + len / 125;
+    const me = branches.length;
+    branches.push({ parent, turn: angle - parentAngle, len, width, depth, curve: rand(-0.12, 0.12), phase: rand(0, 6.283), from, to });
+    if (depth === MAX_DEPTH) return;
+    const kids = depth === 0 ? 3 : R() < 0.3 ? 3 : 2;
+    const spread = depth === 0 ? 0.6 : depth < 3 ? 0.4 : 0.38;
     for (let k = 0; k < kids; k++) {
-      const t = k / (kids - 1) - 0.5;
-      const na = Math.max(-Math.PI + 0.3, Math.min(-0.3, a + t * spread * 1.6 + (R() - 0.5) * 0.35));
-      grow(x2, y2, na, d + 1);
+      let a = angle + (k / (kids - 1) - 0.5) * 2 * spread + rand(-0.16, 0.16);
+      a += (-Math.PI / 2 - a) * (depth < 3 ? 0.16 : 0.08);
+      grow(me, angle, a, len * rand(0.72, 0.84), width * rand(0.62, 0.72), depth + 1, from + (to - from) * rand(0.7, 0.95));
     }
   };
-  const build = () => {
-    seed = 7;
-    br = [[], [], [], [], [], []];
-    tips = [];
-    grow(176, 380, -Math.PI / 2, 0);
-  };
-  build();
-  const halfW = Math.max(...tips.map((t) => Math.abs(t[0] - 176)));
-  const topY = Math.min(...tips.map((t) => t[1]));
-  kx = Math.min(1, 140 / halfW);
-  ky = (380 - 56) / (380 - topY);
-  build();
+  grow(-1, 0, -Math.PI / 2 + rand(-0.05, 0.05), 100, 17, 0, 0);
 
-  const T = tips.length;
-  const cl = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
-  const near = (i: number, spread: number): [number, number] => {
-    const t = tips[(i * 37) % T];
-    const a = R() * 6.283;
-    const d = Math.sqrt(R()) * spread;
-    return [cl(t[0] + Math.cos(a) * d, 6, 344), cl(t[1] + Math.sin(a) * d * 0.85 - 8, 8, 330)];
-  };
-
-  // ── back layer: larger, deeper-pink florets behind the branches ──
-  const back: [string, string, string] = ['', '', ''];
-  let backCenters = '';
-  const nBack = Math.round(12 + 520 * level);
-  for (let i = 0; i < nBack; i++) {
-    const [x, y] = near(i, 34 * (0.55 + 0.45 * level));
-    const pr = (2.8 + R() * 2.6) * (0.7 + 0.3 * level);
-    back[i % 3] += flower(x, y + 3, pr, R() * 1.26);
-    backCenters += circ(x, y + 3, pr * 0.3);
+  const end = Math.max(...branches.map((b) => b.to));
+  for (const b of branches) {
+    b.from /= end;
+    b.to /= end;
   }
 
-  // ── front: loose petals, small florets, edge flecks ──
-  const dots: [string, string, string, string, string] = ['', '', '', '', ''];
-  const nDots = Math.round(30 + 1500 * level);
-  for (let i = 0; i < nDots; i++) {
-    const [x, y] = near(i * 3 + 1, 46 * (0.6 + 0.4 * level));
-    const rr = 1.5 + R() * 1.9;
-    dots[i % 5] += ell(x, y, rr, rr * 0.6, R() * 3.14);
+  // Scale to the frame, leaving room for the flowers around the outer twigs.
+  const at = layoutTree(branches, new Float32Array(branches.length * 6));
+  let half = 0;
+  let top = ROOT_Y;
+  for (let i = 0; i < at.length; i += 6) {
+    half = Math.max(half, Math.abs(at[i + 4] - ROOT_X));
+    top = Math.min(top, at[i + 5]);
   }
-  const florets: [string, string, string] = ['', '', ''];
-  let centers = '';
-  const nFlorets = Math.round(10 + 240 * level);
-  for (let i = 0; i < nFlorets; i++) {
-    const [x, y] = near(i * 5 + 3, 44 * (0.6 + 0.4 * level));
-    const pr = 2.1 + R() * 1.9;
-    florets[i % 3] += flower(x, y, pr, R() * 1.26);
-    centers += circ(x, y, pr * 0.32);
-  }
-  let flecks = '';
-  for (let i = 0; i < Math.round(60 * level); i++) {
-    const [x, y] = near(i * 7 + 2, 70);
-    flecks += circ(x, y, 0.9 + R() * 1.2);
-  }
+  const k = Math.min(152 / half, (ROOT_Y - 34) / (ROOT_Y - top));
+  for (const b of branches) b.len *= k;
 
-  // ── ground: petal carpet grows as more is spent ──
+  const blossoms: TreeBlossom[] = [];
+  branches.forEach((b, i) => {
+    const count = b.depth === MAX_DEPTH ? 5 : b.depth >= 4 ? 5 : b.depth === 3 ? 4 : 0;
+    for (let n = 0; n < count; n++) {
+      const a = rand(0, 6.283);
+      const d = Math.sqrt(R()) * 8;
+      const back = R() < 0.35;
+      blossoms.push({
+        branch: i,
+        t: rand(0.25, 1),
+        dx: Math.cos(a) * d,
+        dy: Math.sin(a) * d,
+        size: rand(9.5, 14.5),
+        rot: rand(0, 6.283),
+        tint: back ? Math.floor(R() * 2) : 1 + Math.floor(R() * 3),
+        back,
+      });
+    }
+  });
+  // Shuffle once, so flowers open evenly across the crown and always in the same order.
+  for (let i = blossoms.length - 1; i > 0; i--) {
+    const j = Math.floor(R() * (i + 1));
+    [blossoms[i], blossoms[j]] = [blossoms[j], blossoms[i]];
+  }
+  return { branches, blossoms };
+}
+
+/** How many blossoms are open at a bloom level (0 bare … 1 all). Curved, because the crown looks full well before every flower is out. */
+export function openBlossoms(level: number, total: number) {
+  return Math.round(total * (0.006 + 0.994 * Math.max(0, Math.min(1, level)) ** 1.5));
+}
+
+/** Petal carpet, falling petals and dry leaves: more of them as the tree empties. */
+export function buildGround(level: number): SakuraGround {
+  const R = seeded(7);
   const carpet: [string, string] = ['', ''];
   const nCarpet = Math.round(120 + 380 * (1 - level));
   for (let i = 0; i < nCarpet; i++) {
@@ -188,5 +240,5 @@ export function buildSakura(level: number): SakuraScene {
     r: Math.round(R() * 180),
   }));
 
-  return { branches: br.map((b) => b.join('')), back, backCenters, dots, florets, centers, flecks, carpet, falling, fallen, flowerCount: nBack + nFlorets };
+  return { carpet, falling, fallen };
 }

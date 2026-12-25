@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildSakura, sakuraLevel, sakuraStage, savingsLevel, savingsStage } from './sakura';
+import { buildGround, buildTree, layoutTree, openBlossoms, sakuraLevel, sakuraStage, savingsLevel, savingsStage, SCENE_H, SCENE_W } from './sakura';
 
 describe('sakura level and stage', () => {
   it('maps the share of income kept to a bloom level', () => {
@@ -36,20 +36,32 @@ describe('savings tree', () => {
   });
 });
 
-describe('buildSakura', () => {
-  it('is deterministic and grows with the level', () => {
-    const a = buildSakura(0.5);
-    expect(buildSakura(0.5)).toEqual(a);
-    const bare = buildSakura(0);
-    const full = buildSakura(1);
-    expect(full.flowerCount).toBeGreaterThan(bare.flowerCount * 10);
-    expect(full.falling.length).toBeLessThan(bare.falling.length);
+describe('sakura tree', () => {
+  const tree = buildTree();
+
+  it('is deterministic and opens more flowers as the level grows', () => {
+    expect(buildTree()).toEqual(tree);
+    const total = tree.blossoms.length;
+    expect(openBlossoms(1, total)).toBe(total);
+    expect(openBlossoms(0.5, total)).toBeGreaterThan(openBlossoms(0.2, total));
+    expect(total).toBeGreaterThan(openBlossoms(0, total) * 10);
   });
 
-  it('keeps the crown inside the scene', () => {
-    const s = buildSakura(1);
-    const xs = [...s.florets.join('').matchAll(/M(-?[\d.]+) (-?[\d.]+)/g)].map((m) => Number(m[1]));
-    expect(Math.min(...xs)).toBeGreaterThanOrEqual(0);
-    expect(Math.max(...xs)).toBeLessThanOrEqual(350);
+  it('drops more petals as the tree empties', () => {
+    expect(buildGround(0.5)).toEqual(buildGround(0.5));
+    expect(buildGround(1).falling.length).toBeLessThan(buildGround(0).falling.length);
+  });
+
+  it('keeps every flower inside the scene', () => {
+    const at = layoutTree(tree.branches, new Float32Array(tree.branches.length * 6));
+    for (const b of tree.blossoms) {
+      const o = b.branch * 6;
+      const r = b.size / 2;
+      for (const [start, tip, off, max] of [[at[o], at[o + 4], b.dx, SCENE_W], [at[o + 1], at[o + 5], b.dy, SCENE_H]]) {
+        const v = start + (tip - start) * b.t + off;
+        expect(v - r).toBeGreaterThanOrEqual(0);
+        expect(v + r).toBeLessThanOrEqual(max);
+      }
+    }
   });
 });
