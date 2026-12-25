@@ -31,10 +31,12 @@ export function authRoutes(deps: {
   limiter: RateLimiter;
   cookies: CookieOptions;
   sso?: { config: SsoConfig; client: SsoClient };
+  /** Whether verification and password-reset emails really reach people. */
+  sendsEmail: boolean;
   /** Set in demo mode: fills a new trial account with sample data. */
   demoSeed?: DemoSeed;
 }): FastifyPluginAsync {
-  const { auth, limiter, cookies, sso, demoSeed } = deps;
+  const { auth, limiter, cookies, sso, sendsEmail, demoSeed } = deps;
 
   /** With note_me sign-in on, this app has no passwords of its own. */
   const passwordSignIn = () => {
@@ -55,6 +57,7 @@ export function authRoutes(deps: {
           }
         : null,
       demo: !!demoSeed,
+      email: sendsEmail,
     }));
 
     if (sso) {

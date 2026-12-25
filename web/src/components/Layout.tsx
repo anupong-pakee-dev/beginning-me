@@ -59,7 +59,7 @@ function Brand() {
 
 export function Layout() {
   const { t } = useTranslation();
-  const { user, logout, sso, demo } = useAuth();
+  const { user, logout, sso, sendsEmail } = useAuth();
   const nav = useNavigate();
   const links = (className: string, iconSize: number) => [
     ...NAV.map((n) => (
@@ -108,12 +108,12 @@ export function Layout() {
           <Brand />
           <LanguageSwitcher />
         </header>
-        {demo && (
+        {!!user?.settings.demo && (
           <div className="container" style={{ paddingBottom: 0 }}>
             <DemoNotice />
           </div>
         )}
-        {user && !user.emailVerified && !demo && (
+        {user && !user.emailVerified && sendsEmail && (
           <div className="container" style={{ paddingBottom: 0 }}>
             <VerifyBanner />
           </div>

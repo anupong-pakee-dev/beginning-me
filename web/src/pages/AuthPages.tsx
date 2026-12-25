@@ -4,7 +4,6 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../auth';
 import { Alert, Field, LanguageSwitcher, useErrorText, useSubmit } from '../components/common';
 import { AuthBackdrop } from '../components/AuthBackdrop';
-import { DemoNotice } from '../components/DemoNotice';
 import { Icon } from '../components/Icon';
 import { PetalRain } from '../components/PetalRain';
 import { SiteFooter } from '../components/SiteFooter';
@@ -52,7 +51,6 @@ function AuthShell({ title, subtitle, children, seed }: { title: string; subtitl
             </span>
             <h1>{title}</h1>
             {subtitle && <p className="auth-sub">{subtitle}</p>}
-            <DemoNotice />
             {children}
           </main>
         </div>
@@ -87,7 +85,7 @@ function SsoLoginPage() {
   );
 }
 
-/** Demo servers: straight in to a trial account with sample data. */
+/** Straight in to a trial account with sample data, for people who want to look around first. */
 function DemoStart() {
   const { t } = useTranslation();
   const locale = useLocale();
@@ -100,12 +98,12 @@ function DemoStart() {
   });
   return (
     <form onSubmit={onSubmit} className="demo-start">
+      <p className="demo-or">{t('demo.or')}</p>
       <FormError err={err} fields={[]} />
-      <button className="btn btn-primary btn-block" disabled={pending}>
+      <button className="btn btn-ghost btn-block" disabled={pending}>
         {t(pending ? 'demo.starting' : 'demo.start')}
       </button>
       <p className="auth-note">{t('demo.startHint')}</p>
-      <p className="demo-or">{t('demo.or')}</p>
     </form>
   );
 }
@@ -118,7 +116,7 @@ export function LoginPage() {
 function PasswordLoginPage() {
   const { t } = useTranslation();
   const locale = useLocale();
-  const { setUser, demo } = useAuth();
+  const { setUser, demo, sendsEmail } = useAuth();
   const nav = useNavigate();
   const { field } = useErrorText();
   const [email, setEmail] = useState('');
@@ -131,7 +129,6 @@ function PasswordLoginPage() {
 
   return (
     <AuthShell title={t('auth.login.welcome')} subtitle={t('auth.login.subtitle')}>
-      {demo && <DemoStart />}
       <form onSubmit={onSubmit} noValidate>
         <FormError err={err} fields={['email', 'password']} />
         <Field label={t('auth.email')} name="email" type="email" autoComplete="email" placeholder="you@example.com" required value={email} onChange={(e) => setEmail(e.target.value)} error={field(err, 'email')} />
@@ -142,18 +139,19 @@ function PasswordLoginPage() {
           autoComplete="current-password"
           required
           revealable
-          labelAside={demo ? undefined : <Link to="/forgot-password">{t('auth.login.forgot')}</Link>}
+          labelAside={!sendsEmail ? undefined : <Link to="/forgot-password">{t('auth.login.forgot')}</Link>}
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           error={field(err, 'password')}
         />
-        <button className={`btn btn-block ${demo ? 'btn-ghost' : 'btn-primary'}`} disabled={pending}>
+        <button className="btn btn-primary btn-block" disabled={pending}>
           {t('auth.login.submit')}
         </button>
       </form>
       <p className="auth-links">
         {t('auth.login.noAccount')} <Link to="/register">{t('auth.login.toRegister')}</Link>
       </p>
+      {demo && <DemoStart />}
     </AuthShell>
   );
 }
@@ -161,7 +159,7 @@ function PasswordLoginPage() {
 export function RegisterPage() {
   const { t } = useTranslation();
   const locale = useLocale();
-  const { setUser, demo } = useAuth();
+  const { setUser, sendsEmail } = useAuth();
   const nav = useNavigate();
   const { field } = useErrorText();
   const [email, setEmail] = useState('');
@@ -216,7 +214,7 @@ export function RegisterPage() {
         <button className="btn btn-primary btn-block" disabled={pending}>
           {t('auth.register.submit')}
         </button>
-        {!demo && <p className="auth-note">{t('auth.register.verifyNote')}</p>}
+        <p className="auth-note">{t(sendsEmail ? 'auth.register.verifyNote' : 'auth.register.noRecovery')}</p>
       </form>
       <p className="auth-links">
         {t('auth.register.haveAccount')} <Link to="/login">{t('auth.register.toLogin')}</Link>

@@ -21,7 +21,7 @@ npm run dev
 | คำสั่ง | ทำอะไร |
 |---|---|
 | `npm run dev` | รัน API + เว็บพร้อมกัน |
-| `npm test` | ทดสอบทั้งหมด (server 77 ข้อ + web 27 ข้อ) |
+| `npm test` | ทดสอบทั้งหมด (server 77 ข้อ + web 28 ข้อ) |
 | `npm run build` | build เว็บ (`web/dist`) และ API (`server/dist`) |
 | `npm start` | รัน API แบบ production — เสิร์ฟหน้าเว็บจาก `web/dist` ด้วย |
 | `npm run migrate` | รัน migration · `npm run migrate:down -w server` ย้อน 1 ขั้น |
@@ -32,7 +32,7 @@ npm run dev
 2. `npm run build` แล้ว `npm start`
 3. วางหลัง reverse proxy ที่ทำ HTTPS (ตั้ง `TRUST_PROXY=true`) — cookie เป็น `Secure` อัตโนมัติใน production และมี HSTS/CSP
 
-## Demo ฟรี (Vercel + Neon)
+## Deploy ฟรี (Vercel + Neon)
 
 [vercel.json](vercel.json) ตั้งค่า build, region (Singapore) และเส้นทางไว้แล้ว: Vercel เสิร์ฟหน้าเว็บจาก `web/dist` ส่วน `/api/*` เข้า [api/index.mjs](api/index.mjs) → `server/src/vercel.ts`
 
@@ -41,7 +41,8 @@ npm run dev
 3. ที่หน้าโปรเจกต์ใน Vercel → **Settings → Environment Variables** เพิ่มเฉพาะ **Production**: `DATABASE_URL` และ `DEMO_MODE=true`
 4. `npx vercel deploy --prod` (migration รันตอน build ของ production)
 
-- `DEMO_MODE=true` เพิ่มปุ่ม **ทดลองใช้ทันที** (บัญชีแยกของแต่ละคน พร้อมข้อมูลตัวอย่าง 6 เดือน) และป้ายบอกว่าเป็นเดโม ซ่อนการยืนยันอีเมลและลืมรหัสผ่านเพราะเดโมไม่ส่งอีเมล ใช้พร้อม `SSO_ISSUER` ไม่ได้
+- `DEMO_MODE=true` เพิ่มปุ่ม **ลองเล่นด้วยข้อมูลจำลอง** (บัญชีแยกของแต่ละคน พร้อมข้อมูลตัวอย่าง 6 เดือน) ข้าง ๆ การสมัครจริง ป้ายทดลองใช้ขึ้นเฉพาะบัญชีทดลอง ใช้พร้อม `SSO_ISSUER` ไม่ได้
+- ถ้ายังไม่ได้ตั้งผู้ให้บริการอีเมล (`EMAIL_PROVIDER=console` ใน production) แอปจะซ่อนการยืนยันอีเมลและลืมรหัสผ่าน และเตือนตอนสมัครว่ายังกู้รหัสผ่านไม่ได้
 - บัญชีทดลองใช้ได้ 7 วัน บัญชีที่หมดอายุจะถูกลบถาวรเมื่อมีคนกดทดลองใช้ครั้งถัดไป บัญชีที่สมัครเองไม่ถูกลบอัตโนมัติ
 - `APP_URL` ไม่ต้องตั้งบน Vercel ยกเว้นใช้โดเมนของตัวเอง
 - ทางเลือก: [render.yaml](render.yaml) สำหรับ Render ต้องใส่เองแค่ `DATABASE_URL` (แพ็กเกจฟรีหลับเมื่อไม่มีคนเข้า 15 นาที)

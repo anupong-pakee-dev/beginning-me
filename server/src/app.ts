@@ -163,6 +163,8 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       limiter,
       cookies,
       sso: config.sso && ssoClient ? { config: config.sso, client: ssoClient } : undefined,
+      // The console provider only reaches people on a developer's own machine.
+      sendsEmail: config.email.provider !== 'console' || config.env !== 'production',
       demoSeed: config.demoMode && !config.sso ? demoSeeder({ ledger, savings, clock }) : undefined,
     }),
     { prefix: '/api/v1/auth' },

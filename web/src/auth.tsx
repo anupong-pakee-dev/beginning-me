@@ -7,8 +7,10 @@ interface AuthState {
   loading: boolean;
   /** Set when sign-in goes through note_me. */
   sso: AuthConfig['sso'];
-  /** This is a public demo server. */
+  /** Trial accounts with sample data are on offer. */
   demo: boolean;
+  /** The server can send emails; without it there is no verification or password reset. */
+  sendsEmail: boolean;
   /** True after "sign out" on this page: don't sign straight back in through note_me. */
   signedOut: boolean;
   setUser(u: User | null): void;
@@ -23,6 +25,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [sso, setSso] = useState<AuthConfig['sso'] | undefined>(undefined);
   const [demo, setDemo] = useState(false);
+  const [sendsEmail, setSendsEmail] = useState(true);
   const [signedOut, setSignedOut] = useState(false);
 
   const setUser = useCallback((u: User | null) => {
@@ -53,13 +56,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .authConfig()
       .then((c) => {
         setDemo(c.demo);
+        setSendsEmail(c.email);
         setSso(c.sso);
       })
       .catch(() => setSso(null));
   }, [refresh]);
 
   return (
-    <Ctx.Provider value={{ user, loading: loading || sso === undefined, sso: sso ?? null, demo, signedOut, setUser, refresh, logout }}>
+    <Ctx.Provider value={{ user, loading: loading || sso === undefined, sso: sso ?? null, demo, sendsEmail, signedOut, setUser, refresh, logout }}>
       {children}
     </Ctx.Provider>
   );

@@ -24,7 +24,7 @@ export interface Config {
   featureFlags: Record<string, boolean>;
   /** Built frontend (web/dist). Served by the API server when present. */
   webDistDir?: string;
-  /** Public demo: anyone can open a trial account with sample data. Not available together with `sso`. */
+  /** Adds a trial next to normal sign-up: anyone can open a throwaway account with sample data. Not available together with `sso`. */
   demoMode: boolean;
   /** Sign in with a note_me account (single sign-on). Null = this app's own email + password sign-in. */
   sso: SsoConfig | null;

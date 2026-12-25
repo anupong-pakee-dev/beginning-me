@@ -35,7 +35,7 @@ export function Settings() {
   const { t } = useTranslation();
   const locale = useLocale();
   const { error, field } = useErrorText();
-  const { user, logout, sso, demo } = useAuth();
+  const { user, logout, sso, sendsEmail } = useAuth();
   const nav = useNavigate();
   const [current, setCurrent] = useState('');
   const [next, setNext] = useState('');
@@ -94,7 +94,7 @@ export function Settings() {
             </div>
             {user.settings.demo ? null : user.emailVerified ? (
               <span className="pill pill-ok">✓ {t('settings.verified')}</span>
-            ) : demo ? null : resendMsg ? (
+            ) : !sendsEmail ? null : resendMsg ? (
               <Alert kind="info">{resendMsg}</Alert>
             ) : (
               <div className="banner" role="status">

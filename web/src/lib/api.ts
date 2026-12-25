@@ -14,8 +14,10 @@ export interface User {
 /** How people sign in here: null = this app's own email + password; otherwise through note_me. */
 export interface AuthConfig {
   sso: { provider: 'note_me'; appUrl: string; accountUrl: string; registerUrl: string; forgotUrl: string } | null;
-  /** Public demo: trial accounts are open to anyone, and no emails are sent. */
+  /** Trial accounts with sample data are on offer next to normal sign-up. */
   demo: boolean;
+  /** The server can send emails (verification, password reset). */
+  email: boolean;
 }
 
 /** Full-page address that starts sign-in at note_me and comes back to `next`. */
