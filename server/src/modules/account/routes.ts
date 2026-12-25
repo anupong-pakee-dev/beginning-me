@@ -26,7 +26,7 @@ export function accountRoutes(deps: { auth: AuthService; limiter: RateLimiter; f
     app.post('/change-password', async (req) => {
       const { user, sessionId } = requireUser(req);
       if (auth.ssoEnabled) throw new AppError('AUTH_SSO_ONLY'); // the password lives at note_me
-      limiter.hit(`change-password:${user.id}`, 10, 15 * 60_000);
+      await limiter.hit(`change-password:${user.id}`, 10, 15 * 60_000);
       const body = parse(
         z.object({
           currentPassword: z.string({ error: 'FIELD_REQUIRED' }).min(1, { error: 'FIELD_REQUIRED' }).max(200),

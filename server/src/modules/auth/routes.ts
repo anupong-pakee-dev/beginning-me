@@ -60,7 +60,7 @@ export function authRoutes(deps: {
     if (sso) {
       /** Step 1: send the browser to note_me, remembering state + PKCE verifier in a short-lived cookie. */
       app.get('/sso/start', async (req, reply) => {
-        limiter.hit(`sso:${clientIp(req)}`, 60, 15 * MIN);
+        await limiter.hit(`sso:${clientIp(req)}`, 60, 15 * MIN);
         const state = randomToken(24);
         const { verifier, challenge } = pkcePair();
         const next = safeNext((req.query as { next?: unknown }).next);
@@ -120,7 +120,7 @@ export function authRoutes(deps: {
 
     app.post('/register', async (req, reply) => {
       passwordSignIn();
-      limiter.hit(`register:${clientIp(req)}`, 10, 60 * MIN);
+      await limiter.hit(`register:${clientIp(req)}`, 10, 60 * MIN);
       const body = parse(
         z.object({ email: emailSchema, password: passwordSchema, locale: localeSchema.optional() }),
         req.body,
@@ -136,8 +136,8 @@ export function authRoutes(deps: {
     if (demoSeed) {
       /** Opens a trial account: no email or password, sample data, gone after a week. */
       app.post('/demo', async (req, reply) => {
-        limiter.hit(`demo:${clientIp(req)}`, 10, 60 * MIN);
-        limiter.hit('demo:all', 300, 60 * MIN); // keeps a small free database from being filled up
+        await limiter.hit(`demo:${clientIp(req)}`, 10, 60 * MIN);
+        await limiter.hit('demo:all', 300, 60 * MIN); // keeps a small free database from being filled up
         const body = parse(z.object({ locale: localeSchema.optional() }), req.body);
         const { user, sessionToken } = await auth.startDemo(body.locale ?? req.locale, demoSeed, req.headers['user-agent']);
         setSessionCookie(reply, sessionToken, cookies);
@@ -155,7 +155,7 @@ export function authRoutes(deps: {
     app.post('/resend-verification', async (req) => {
       passwordSignIn();
       const { user } = requireUser(req);
-      limiter.hit(`resend:${user.id}`, 3, 15 * MIN);
+      await limiter.hit(`resend:${user.id}`, 3, 15 * MIN);
       await auth.resendVerification(user.id);
       return { ok: true };
     });
@@ -166,8 +166,8 @@ export function authRoutes(deps: {
         z.object({ email: emailSchema, password: z.string({ error: 'FIELD_REQUIRED' }).min(1, { error: 'FIELD_REQUIRED' }).max(200), locale: localeSchema.optional() }),
         req.body,
       );
-      limiter.hit(`login:ip:${clientIp(req)}`, 20, 15 * MIN);
-      limiter.hit(`login:email:${body.email}`, 10, 15 * MIN);
+      await limiter.hit(`login:ip:${clientIp(req)}`, 20, 15 * MIN);
+      await limiter.hit(`login:email:${body.email}`, 10, 15 * MIN);
       const { user, sessionToken } = await auth.login(body, req.headers['user-agent']);
       setSessionCookie(reply, sessionToken, cookies);
       return { user };
@@ -182,15 +182,15 @@ export function authRoutes(deps: {
     app.post('/forgot-password', async (req) => {
       passwordSignIn();
       const { email } = parse(z.object({ email: emailSchema }), req.body);
-      limiter.hit(`forgot:ip:${clientIp(req)}`, 10, 15 * MIN);
-      limiter.hit(`forgot:email:${email}`, 3, 15 * MIN);
+      await limiter.hit(`forgot:ip:${clientIp(req)}`, 10, 15 * MIN);
+      await limiter.hit(`forgot:email:${email}`, 3, 15 * MIN);
       await auth.forgotPassword(email);
       return { ok: true };
     });
 
     app.post('/reset-password', async (req, reply) => {
       passwordSignIn();
-      limiter.hit(`reset:${clientIp(req)}`, 10, 15 * MIN);
+      await limiter.hit(`reset:${clientIp(req)}`, 10, 15 * MIN);
       const { token, password } = parse(z.object({ token: tokenSchema, password: passwordSchema }), req.body);
       await auth.resetPassword(token, password);
       clearSessionCookie(reply, cookies);

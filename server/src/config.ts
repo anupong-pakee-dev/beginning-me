@@ -79,7 +79,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const appEnv = (env.NODE_ENV as AppEnv) || 'development';
   const isProd = appEnv === 'production';
   const provider = (env.EMAIL_PROVIDER as Config['email']['provider']) || 'console';
-  const appUrl = (env.APP_URL || env.RENDER_EXTERNAL_URL || 'http://localhost:5173').replace(/\/$/, '');
+  const vercelUrl = env.VERCEL_PROJECT_PRODUCTION_URL && `https://${env.VERCEL_PROJECT_PRODUCTION_URL}`;
+  const appUrl = (env.APP_URL || env.RENDER_EXTERNAL_URL || vercelUrl || 'http://localhost:5173').replace(/\/$/, '');
   return {
     env: appEnv,
     port: Number(env.PORT ?? 3000),

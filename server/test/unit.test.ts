@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { computeBalance } from '../src/modules/reports/service.js';
 import { localeFromHeader, t } from '../src/shared/i18n.js';
+import { createPgliteDb } from '../src/shared/db.js';
+import { migrateUp } from '../src/shared/migrate.js';
 import { RateLimiter } from '../src/shared/rateLimit.js';
 import { addMonths, currentMonth, isValidIsoDate, lastNMonths, monthRange, todayInBangkok } from '../src/shared/time.js';
 import { renderEmail } from '../src/shared/email/index.js';
@@ -68,13 +70,17 @@ describe('i18n', () => {
 });
 
 describe('rate limiter', () => {
-  it('blocks after max hits within the window, then resets', () => {
+  it('blocks after max hits within the window, then resets', async () => {
     let now = 0;
-    const rl = new RateLimiter(true, () => now);
-    rl.hit('k', 2, 1000);
-    rl.hit('k', 2, 1000);
-    expect(() => rl.hit('k', 2, 1000)).toThrow('RATE_LIMITED');
+    const db = await createPgliteDb();
+    await migrateUp(db);
+    const rl = new RateLimiter(db, true, () => now);
+    await rl.hit('k', 2, 1000);
+    await rl.hit('k', 2, 1000);
+    await expect(rl.hit('k', 2, 1000)).rejects.toThrow('RATE_LIMITED');
+    await rl.hit('other', 2, 1000);
     now = 1001;
-    expect(() => rl.hit('k', 2, 1000)).not.toThrow();
+    await rl.hit('k', 2, 1000);
+    await db.close();
   });
 });

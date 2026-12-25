@@ -70,7 +70,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   // ── shared services ───────────────────────────────────
   const events = new EventBus((err, event) => app.log.error({ err, event }, 'event handler failed'));
   const email = new EmailService(deps.emailProvider ?? defaultEmailProvider(config, (m) => app.log.info(m)), config.appUrl);
-  const limiter = new RateLimiter(config.rateLimitEnabled);
+  const limiter = new RateLimiter(db, config.rateLimitEnabled);
   const flags = new FeatureFlags(config.featureFlags);
   const cookies: CookieOptions = { secure: config.cookieSecure, sessionTtlDays: config.sessionTtlDays };
 

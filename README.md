@@ -32,17 +32,19 @@ npm run dev
 2. `npm run build` แล้ว `npm start`
 3. วางหลัง reverse proxy ที่ทำ HTTPS (ตั้ง `TRUST_PROXY=true`) — cookie เป็น `Secure` อัตโนมัติใน production และมี HSTS/CSP
 
-## Demo ฟรี (Render + Neon)
+## Demo ฟรี (Vercel + Neon)
 
-[render.yaml](render.yaml) ตั้งค่าทุกอย่างไว้แล้ว ต้องใส่เองแค่ `DATABASE_URL`
+[vercel.json](vercel.json) ตั้งค่า build, region (Singapore) และเส้นทางไว้แล้ว: Vercel เสิร์ฟหน้าเว็บจาก `web/dist` ส่วน `/api/*` เข้า [api/index.mjs](api/index.mjs) → `server/src/vercel.ts`
 
-1. สร้างโปรเจกต์ที่ [Neon](https://neon.com) (region Singapore ให้ใกล้ Render) แล้วคัดลอก connection string
-2. ที่ [Render](https://dashboard.render.com) เลือก **New → Blueprint** เลือก repo นี้ แล้ววาง connection string ในช่อง `DATABASE_URL`
+1. สร้างโปรเจกต์ที่ [Neon](https://neon.com) (region Singapore) แล้วคัดลอก connection string แบบ pooled
+2. `npx vercel login` แล้ว `npx vercel link` ในโฟลเดอร์นี้ (Root Directory ปล่อยเป็นโฟลเดอร์หลัก)
+3. ที่หน้าโปรเจกต์ใน Vercel → **Settings → Environment Variables** เพิ่มเฉพาะ **Production**: `DATABASE_URL` และ `DEMO_MODE=true`
+4. `npx vercel deploy --prod` (migration รันตอน build ของ production)
 
 - `DEMO_MODE=true` เพิ่มปุ่ม **ทดลองใช้ทันที** (บัญชีแยกของแต่ละคน พร้อมข้อมูลตัวอย่าง 6 เดือน) และป้ายบอกว่าเป็นเดโม ซ่อนการยืนยันอีเมลและลืมรหัสผ่านเพราะเดโมไม่ส่งอีเมล ใช้พร้อม `SSO_ISSUER` ไม่ได้
 - บัญชีทดลองใช้ได้ 7 วัน บัญชีที่หมดอายุจะถูกลบถาวรเมื่อมีคนกดทดลองใช้ครั้งถัดไป บัญชีที่สมัครเองไม่ถูกลบอัตโนมัติ
-- `APP_URL` ไม่ต้องตั้งบน Render (ใช้ `RENDER_EXTERNAL_URL` ให้เอง) ยกเว้นใช้โดเมนของตัวเอง
-- แพ็กเกจฟรีของ Render จะหลับเมื่อไม่มีคนเข้า 15 นาที การเปิดครั้งแรกหลังจากนั้นอาจรอถึงราว 1 นาที
+- `APP_URL` ไม่ต้องตั้งบน Vercel ยกเว้นใช้โดเมนของตัวเอง
+- ทางเลือก: [render.yaml](render.yaml) สำหรับ Render ต้องใส่เองแค่ `DATABASE_URL` (แพ็กเกจฟรีหลับเมื่อไม่มีคนเข้า 15 นาที)
 
 ## เข้าสู่ระบบด้วยบัญชี note_me (SSO)
 
@@ -103,7 +105,7 @@ web/src
 - **ฐานข้อมูลตอน dev:** PGlite แทนการติดตั้ง PostgreSQL — SQL ชุดเดียวกัน สลับเป็น PostgreSQL จริงแค่ตั้ง `DATABASE_URL`
 - **CSRF:** double-submit cookie (`csrf_token` + header `X-CSRF-Token`) ทุกคำขอที่ไม่ใช่ GET
 - **ช่องเลือกวันที่:** ใช้ dropdown วัน/เดือน/ปี เพราะ `<input type="date">` บังคับให้แสดง พ.ศ. ไม่ได้
-- **Rate limit:** เก็บในหน่วยความจำ (พอสำหรับเครื่องเดียว — ถ้ารันหลายเครื่องให้เปลี่ยนไปใช้ Redis ผ่าน interface เดิม)
+- **Rate limit:** เก็บในฐานข้อมูล (ตาราง `rate_limits` เก็บเฉพาะ hash ของคีย์) นับรวมกันได้แม้รันหลายเครื่องพร้อมกัน
 - เปลี่ยนรหัสผ่านในหน้าตั้งค่าจะออกจากระบบ**อุปกรณ์อื่น**ทั้งหมด แต่คงเครื่องปัจจุบันไว้; รีเซ็ตรหัสผ่านจะออกจากระบบทุกเครื่อง
 - เพิ่มรายการขณะดูเดือนอื่น วันที่เริ่มต้นเป็นวันที่ 1 ของเดือนนั้น (ถ้าดูเดือนปัจจุบันเป็นวันนี้)
 - API ปฏิเสธปี > 2200 เพื่อกันปี พ.ศ. หลุดเข้ามาโดยไม่ตั้งใจ

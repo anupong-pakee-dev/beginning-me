@@ -160,4 +160,18 @@ export const migrations: Migration[] = [
       ALTER TABLE entries DROP COLUMN IF EXISTS note_item_ids;
     `,
   },
+  {
+    id: '007_rate_limits',
+    up: `
+      -- Attempts per key (a hash) in the current window; nothing here needs to survive a crash.
+      CREATE UNLOGGED TABLE rate_limits (
+        key      text PRIMARY KEY,
+        count    integer NOT NULL,
+        reset_at timestamptz NOT NULL
+      );
+    `,
+    down: `
+      DROP TABLE IF EXISTS rate_limits;
+    `,
+  },
 ];

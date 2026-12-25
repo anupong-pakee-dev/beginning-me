@@ -1,5 +1,5 @@
 import pg from 'pg';
-import { PGlite } from '@electric-sql/pglite';
+import type { PGlite } from '@electric-sql/pglite';
 
 /**
  * Minimal database interface shared by all modules.
@@ -20,8 +20,9 @@ pg.types.setTypeParser(20, (v) => Number(v));
 pg.types.setTypeParser(1700, (v) => Number(v));
 pg.types.setTypeParser(1082, (v) => v);
 
-export function createPgDb(connectionString: string): Db {
+export function createPgDb(connectionString: string, onPool?: (pool: pg.Pool) => void): Db {
   const pool = new pg.Pool({ connectionString });
+  onPool?.(pool);
   // Hosted databases drop connections when they go to sleep. Without a listener that
   // would end the process; the pool opens a new connection for the next query.
   const lost = (err: Error) => console.warn(`PostgreSQL connection lost: ${err.message}`);
@@ -64,6 +65,7 @@ export function createPgDb(connectionString: string): Db {
 }
 
 export async function createPgliteDb(dataDir?: string): Promise<Db> {
+  const { PGlite } = await import('@electric-sql/pglite'); // not needed, or shipped, in production
   const lite = await PGlite.create(dataDir);
   type Q = Pick<PGlite, 'query' | 'exec'>;
   const wrap = (q: Q): Omit<Db, 'transaction' | 'close'> => ({
@@ -95,7 +97,12 @@ function normalizeRow<T>(row: T): T {
   return row;
 }
 
-export async function createDb(opts: { databaseUrl?: string; pgliteDir?: string }): Promise<Db> {
-  if (opts.databaseUrl) return createPgDb(opts.databaseUrl);
+export async function createDb(opts: {
+  databaseUrl?: string;
+  pgliteDir?: string;
+  onPool?: (pool: pg.Pool) => void;
+}): Promise<Db> {
+  if (opts.databaseUrl) return createPgDb(opts.databaseUrl, opts.onPool);
+  if (process.env.VERCEL) throw new Error('DATABASE_URL is required on Vercel: there is no disk for the embedded database');
   return createPgliteDb(opts.pgliteDir);
 }
