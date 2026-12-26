@@ -28,6 +28,13 @@
     "close": "ปิด",
     "saving": "กำลังบันทึก…"
   },
+  "confirm": {
+    "deleteEntry": "ลบรายการนี้ไหม?",
+    "deleteDeposit": "ลบเงินออมนี้ไหม?",
+    "deleteGoal": "ลบเป้าหมายนี้ไหม?",
+    "makeTodo": "สร้าง to-do ใน note_me ไหม?",
+    "makeTodoYes": "สร้าง to-do"
+  },
   "auth": {
     "email": "อีเมล",
     "password": "รหัสผ่าน",
@@ -113,7 +120,7 @@
     "add": "+ เพิ่มรายการ",
     "edit": "แก้ไข",
     "delete": "ลบ",
-    "confirmDelete": "ลบรายการ \"{{name}}\" ใช่ไหม?",
+    "confirmDelete": "“{{name}}” จะถูกลบและกู้คืนไม่ได้",
     "editLabel": "แก้ไข {{name}}",
     "deleteLabel": "ลบ {{name}}",
     "count_other": "{{count}} รายการ",
@@ -315,8 +322,8 @@
     "deleteGoalLabel": "ลบเป้าหมาย {{name}}",
     "editDepositLabel": "แก้ไขเงินออม {{amount}}",
     "deleteDepositLabel": "ลบเงินออม {{amount}}",
-    "confirmDeleteGoal": "ลบเป้าหมาย \"{{name}}\" และประวัติการออมทั้งหมดของเป้านี้ใช่ไหม?",
-    "confirmDeleteDeposit": "ลบเงินออม {{amount}} รายการนี้ใช่ไหม?",
+    "confirmDeleteGoal": "“{{name}}” และประวัติการออมทั้งหมดของเป้านี้จะถูกลบ และกู้คืนไม่ได้",
+    "confirmDeleteDeposit": "เงินออม {{amount}} จะถูกลบและกู้คืนไม่ได้",
     "separateNote": "ยอดเงินออมแยกจากรายรับ-รายจ่าย ไม่กระทบเงินคงเหลือของเดือน",
     "seeTree": "ดูต้นซากุระเงินออม",
     "setMonth": "กำหนดเดือนที่อยากถึงเป้า (คำนวณเงินที่ต้องออมต่อเดือน)",
@@ -332,7 +339,7 @@
     "perMonthNone": "กำหนดเดือนในเป้าหมายเพื่อคำนวณ",
     "makeTodo": "สร้าง to-do รายเดือนใน note_me",
     "openTodo": "เปิด to-do รายเดือนใน note_me",
-    "confirmTodo": "สร้าง to-do “ออม: {{name}}” ใน note_me {{count}} รายการ (เดือนละ {{amount}}) ไหม?\n\nติ๊กรายการใน note_me แล้วจะมีคำถามให้ยืนยันก่อนใส่เงินเข้าเป้าทุกครั้ง",
+    "confirmTodo": "“ออม: {{name}}” {{count}} รายการ (เดือนละ {{amount}})\n\nติ๊กรายการใน note_me แล้วจะมีคำถามให้ยืนยันก่อนใส่เงินเข้าเป้าทุกครั้ง",
     "depositNote": "เปิดโน้ตที่มาของเงินออมนี้"
   },
   "footer": {

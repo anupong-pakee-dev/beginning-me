@@ -28,6 +28,13 @@
     "close": "Close",
     "saving": "Saving…"
   },
+  "confirm": {
+    "deleteEntry": "Delete this entry?",
+    "deleteDeposit": "Delete this saving?",
+    "deleteGoal": "Delete this goal?",
+    "makeTodo": "Create a to-do list in note_me?",
+    "makeTodoYes": "Create to-do"
+  },
   "auth": {
     "email": "Email",
     "password": "Password",
@@ -113,7 +120,7 @@
     "add": "+ Add entry",
     "edit": "Edit",
     "delete": "Delete",
-    "confirmDelete": "Delete \"{{name}}\"?",
+    "confirmDelete": "“{{name}}” will be deleted. This can't be undone.",
     "editLabel": "Edit {{name}}",
     "deleteLabel": "Delete {{name}}",
     "count_one": "{{count}} entry",
@@ -318,8 +325,8 @@
     "deleteGoalLabel": "Delete goal {{name}}",
     "editDepositLabel": "Edit saving of {{amount}}",
     "deleteDepositLabel": "Delete saving of {{amount}}",
-    "confirmDeleteGoal": "Delete the goal \"{{name}}\" and all of its savings history?",
-    "confirmDeleteDeposit": "Delete this saving of {{amount}}?",
+    "confirmDeleteGoal": "“{{name}}” and all of its savings history will be deleted. This can't be undone.",
+    "confirmDeleteDeposit": "The saving of {{amount}} will be deleted. This can't be undone.",
     "separateNote": "Savings are kept apart from income and expenses and never change your monthly balance.",
     "seeTree": "See your savings tree",
     "setMonth": "Set a month to reach it by (works out how much to save per month)",
@@ -336,7 +343,7 @@
     "perMonthNone": "Set a month on a goal to work this out",
     "makeTodo": "Make a monthly to-do list in note_me",
     "openTodo": "Open the monthly to-do list in note_me",
-    "confirmTodo": "Create the to-do list “Savings: {{name}}” in note_me with {{count}} items ({{amount}} a month)?\n\nTicking an item in note_me asks you each time before anything is put into the goal.",
+    "confirmTodo": "“Savings: {{name}}” with {{count}} items ({{amount}} a month)\n\nTicking an item in note_me asks you each time before anything is put into the goal.",
     "depositNote": "Open the note this deposit came from"
   },
   "footer": {

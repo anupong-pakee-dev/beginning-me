@@ -5,6 +5,7 @@ import { Alert, useErrorText } from '../components/common';
 import { useLocale } from '../i18n';
 import { api, type MonthSummary } from '../lib/api';
 import { formatMoney, formatMonthAxis, formatMonthTitle, type Locale } from '../lib/format';
+import { Loading } from '../components/Loading';
 
 // Categorical slots 1 & 2 (blue / orange) stay fixed in both themes.
 const INCOME_COLOR = 'var(--inc-line)';
@@ -77,7 +78,7 @@ export function Charts() {
       </div>
 
       {!!err && <Alert>{error(err)}</Alert>}
-      {!data && !err && <p className="muted">{t('common.loading')}</p>}
+      {!data && !err && <Loading />}
 
       {data && (
         <section className="card chart-card">

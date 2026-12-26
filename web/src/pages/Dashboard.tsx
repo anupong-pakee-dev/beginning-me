@@ -9,6 +9,8 @@ import { useLocale } from '../i18n';
 import { api, noteUrl, type Entry, type MonthSummary } from '../lib/api';
 import { notify } from '../lib/notify';
 import { addMonths, currentMonth, formatDate, formatMoney, formatMonthTitle, todayIso } from '../lib/format';
+import { Loading } from '../components/Loading';
+import { askConfirm } from '../lib/confirm';
 
 function SummaryCards({ s, counts }: { s: MonthSummary; counts: { income: number; expense: number } }) {
   const { t } = useTranslation();
@@ -140,7 +142,12 @@ export function Dashboard() {
   }, [focusId, entries]);
 
   async function remove(e: Entry) {
-    if (!window.confirm(t('dashboard.confirmDelete', { name: e.name }))) return;
+    const ok = await askConfirm({
+      title: t('confirm.deleteEntry'),
+      message: t('dashboard.confirmDelete', { name: e.name }),
+      confirmLabel: t('dashboard.delete'),
+    });
+    if (!ok) return;
     try {
       await api.deleteEntry(e.id);
       notify.success(t('notice.entryDeleted', { name: e.name }));
@@ -195,10 +202,11 @@ export function Dashboard() {
       {summary ? (
         <SummaryCards s={summary} counts={{ income: income.length, expense: expense.length }} />
       ) : (
-        !loadErr && <p className="muted">{t('common.loading')}</p>
+        !loadErr && <Loading />
       )}
 
-      <div className="dash-body">
+      {/* Hidden until the first load ends, so "no entries yet" never shows while waiting. */}
+      <div className="dash-body" hidden={!summary && !loadErr}>
         <div className="dash-lists">
           {/* Phones: one list with a filter */}
           <div className="mobile-list">

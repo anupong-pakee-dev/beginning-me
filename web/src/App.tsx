@@ -1,8 +1,9 @@
 import { lazy, Suspense, useEffect, type ReactNode } from 'react';
-import { useTranslation } from 'react-i18next';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { AuthProvider, useAuth } from './auth';
+import { ConfirmHost } from './components/ConfirmDialog';
 import { Layout } from './components/Layout';
+import { Loading } from './components/Loading';
 import { ConnectionNotices, Notices } from './components/Notices';
 import { NotFound } from './pages/NotFound';
 import { Dashboard } from './pages/Dashboard';
@@ -16,30 +17,25 @@ import { ssoStartUrl } from './lib/api';
 // Recharts is most of the bundle: load it only when the chart page opens.
 const Charts = lazy(() => import('./pages/Charts').then((m) => ({ default: m.Charts })));
 
-function Loading() {
-  const { t } = useTranslation();
-  return <p className="center muted">{t('common.loading')}</p>;
-}
-
 /** Signed in at note_me already? Then this comes straight back signed in, without a click. */
 function SsoRedirect() {
   const loc = useLocation();
   useEffect(() => {
     window.location.assign(ssoStartUrl(loc.pathname + loc.search));
   }, []);
-  return <Loading />;
+  return <Loading size="page" />;
 }
 
 function RequireAuth({ children }: { children: ReactNode }) {
   const { user, loading, sso, signedOut } = useAuth();
-  if (loading) return <Loading />;
+  if (loading) return <Loading size="page" />;
   if (user) return children;
   return sso && !signedOut ? <SsoRedirect /> : <Navigate to="/login" replace />;
 }
 
 function GuestOnly({ children, passwordOnly }: { children: ReactNode; passwordOnly?: boolean }) {
   const { user, loading, sso } = useAuth();
-  if (loading) return <Loading />;
+  if (loading) return <Loading size="page" />;
   if (user) return <Navigate to="/" replace />;
   // With note_me sign-in, sign-up and password reset happen at note_me.
   return passwordOnly && sso ? <Navigate to="/login" replace /> : children;
@@ -65,6 +61,7 @@ export default function App() {
           </Route>
           <Route path="*" element={<NotFound />} />
         </Routes>
+        <ConfirmHost />
         <Notices />
         <ConnectionNotices />
       </BrowserRouter>

@@ -9,6 +9,7 @@ import { PetalRain } from '../components/PetalRain';
 import { SiteFooter } from '../components/SiteFooter';
 import { useLocale } from '../i18n';
 import { api, ApiError, ssoStartUrl } from '../lib/api';
+import { BusyButton, Loading } from '../components/Loading';
 
 function AuthShell({ title, subtitle, children, seed }: { title: string; subtitle?: string; children: ReactNode; seed?: number }) {
   const { t } = useTranslation();
@@ -100,9 +101,9 @@ function DemoStart() {
     <form onSubmit={onSubmit} className="demo-start">
       <p className="demo-or">{t('demo.or')}</p>
       <FormError err={err} fields={[]} />
-      <button className="btn btn-ghost btn-block" disabled={pending}>
+      <BusyButton className="btn btn-ghost btn-block" pending={pending}>
         {t(pending ? 'demo.starting' : 'demo.start')}
-      </button>
+      </BusyButton>
       <p className="auth-note">{t('demo.startHint')}</p>
     </form>
   );
@@ -144,9 +145,9 @@ function PasswordLoginPage() {
           onChange={(e) => setPassword(e.target.value)}
           error={field(err, 'password')}
         />
-        <button className="btn btn-primary btn-block" disabled={pending}>
+        <BusyButton className="btn btn-primary btn-block" pending={pending}>
           {t('auth.login.submit')}
-        </button>
+        </BusyButton>
       </form>
       <p className="auth-links">
         {t('auth.login.noAccount')} <Link to="/register">{t('auth.login.toRegister')}</Link>
@@ -211,9 +212,9 @@ export function RegisterPage() {
           }}
           error={mismatch ? t('settings.mismatch') : undefined}
         />
-        <button className="btn btn-primary btn-block" disabled={pending}>
+        <BusyButton className="btn btn-primary btn-block" pending={pending}>
           {t('auth.register.submit')}
-        </button>
+        </BusyButton>
         <p className="auth-note">{t(sendsEmail ? 'auth.register.verifyNote' : 'auth.register.noRecovery')}</p>
       </form>
       <p className="auth-links">
@@ -242,9 +243,9 @@ export function ForgotPasswordPage() {
           <p className="muted">{t('auth.forgot.intro')}</p>
           <FormError err={err} fields={['email']} />
           <Field label={t('auth.email')} name="email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} error={field(err, 'email')} />
-          <button className="btn btn-primary btn-block" disabled={pending}>
+          <BusyButton className="btn btn-primary btn-block" pending={pending}>
             {t('auth.forgot.submit')}
-          </button>
+          </BusyButton>
         </form>
       )}
       <p className="auth-links">
@@ -278,9 +279,9 @@ export function ResetPasswordPage() {
         <form onSubmit={onSubmit} noValidate>
           <FormError err={err} fields={['password']} />
           <Field label={t('auth.reset.newPassword')} name="password" type="password" autoComplete="new-password" required minLength={8} hint={t('auth.passwordHint')} value={password} onChange={(e) => setPassword(e.target.value)} error={field(err, 'password')} />
-          <button className="btn btn-primary btn-block" disabled={pending}>
+          <BusyButton className="btn btn-primary btn-block" pending={pending}>
             {t('auth.reset.submit')}
-          </button>
+          </BusyButton>
         </form>
       )}
       <p className="auth-links">
@@ -313,7 +314,7 @@ export function VerifyEmailPage() {
 
   return (
     <AuthShell title={t('auth.verify.title')}>
-      {state === 'pending' && <p aria-live="polite">{t('auth.verify.verifying')}</p>}
+      {state === 'pending' && <Loading label={t('auth.verify.verifying')} />}
       {state === 'ok' && <Alert kind="success">{t('auth.verify.success')}</Alert>}
       {state !== 'pending' && state !== 'ok' && <Alert>{error(state)}</Alert>}
       {state !== 'pending' && (

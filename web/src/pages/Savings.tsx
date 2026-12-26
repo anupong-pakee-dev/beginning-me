@@ -10,6 +10,8 @@ import { useAuth } from '../auth';
 import { addDays, addMonths, amountToInput, currentMonth, displayYear, formatDate, formatMoney, formatMonthTitle, monthName, parseAmount, todayIso } from '../lib/format';
 import { monthlyPlan, type MonthlyPlan } from '../lib/savings';
 import { notify } from '../lib/notify';
+import { BusyButton, Loading } from '../components/Loading';
+import { askConfirm } from '../lib/confirm';
 
 const pct = (progress: number) => Math.floor(progress * 100);
 
@@ -166,9 +168,9 @@ function GoalForm({ goal, onSaved, onClose }: { goal?: SavingsGoal; onSaved(): v
               <button type="button" className="btn btn-ghost" onClick={close}>
                 {t('common.cancel')}
               </button>
-              <button className="btn btn-primary" disabled={pending}>
+              <BusyButton className="btn btn-primary" pending={pending}>
                 {pending ? t('common.saving') : t('common.save')}
-              </button>
+              </BusyButton>
             </div>
           </form>
         );
@@ -255,9 +257,9 @@ function DepositForm({
               <button type="button" className="btn btn-ghost" onClick={close}>
                 {t('common.cancel')}
               </button>
-              <button className="btn btn-primary" disabled={pending}>
+              <BusyButton className="btn btn-primary" pending={pending}>
                 {pending ? t('common.saving') : t('common.save')}
-              </button>
+              </BusyButton>
             </div>
           </form>
         );
@@ -292,7 +294,12 @@ function History({ goal, onChanged, onClose }: { goal: SavingsGoal; onChanged():
   }, [load]);
 
   async function remove(d: SavingsDeposit) {
-    if (!window.confirm(t('savings.confirmDeleteDeposit', { amount: formatMoney(d.amount, locale) }))) return;
+    const ok = await askConfirm({
+      title: t('confirm.deleteDeposit'),
+      message: t('savings.confirmDeleteDeposit', { amount: formatMoney(d.amount, locale) }),
+      confirmLabel: t('dashboard.delete'),
+    });
+    if (!ok) return;
     try {
       await api.deleteDeposit(d.id);
       notify.success(t('notice.depositDeleted', { amount: formatMoney(d.amount, locale) }));
@@ -313,7 +320,7 @@ function History({ goal, onChanged, onClose }: { goal: SavingsGoal; onChanged():
               {t('savings.savedOf', { saved: formatMoney(current.saved, locale), target: formatMoney(current.targetAmount, locale) })}
             </p>
             {!deposits ? (
-              <p className="muted">{t('common.loading')}</p>
+              <Loading />
             ) : deposits.length === 0 ? (
               <p className="muted">{t('savings.noDeposits')}</p>
             ) : (
@@ -468,9 +475,12 @@ export function Savings() {
   /** The person confirms first: this writes a new to-do list into their note_me account. */
   async function makeTodo(g: SavingsGoal) {
     if (!g.plan) return;
-    const ok = window.confirm(
-      t('savings.confirmTodo', { name: g.name, count: g.plan.monthsLeft, amount: formatMoney(g.plan.perMonth, locale) }),
-    );
+    const ok = await askConfirm({
+      title: t('confirm.makeTodo'),
+      message: t('savings.confirmTodo', { name: g.name, count: g.plan.monthsLeft, amount: formatMoney(g.plan.perMonth, locale) }),
+      confirmLabel: t('confirm.makeTodoYes'),
+      tone: 'info',
+    });
     if (!ok) return;
     try {
       const { goal } = await api.goalTodo(g.id);
@@ -484,7 +494,12 @@ export function Savings() {
   }
 
   async function removeGoal(g: SavingsGoal) {
-    if (!window.confirm(t('savings.confirmDeleteGoal', { name: g.name }))) return;
+    const ok = await askConfirm({
+      title: t('confirm.deleteGoal'),
+      message: t('savings.confirmDeleteGoal', { name: g.name }),
+      confirmLabel: t('dashboard.delete'),
+    });
+    if (!ok) return;
     try {
       await api.deleteGoal(g.id);
       notify.success(t('notice.goalDeleted', { name: g.name }));
@@ -514,7 +529,7 @@ export function Savings() {
           </button>
         </Alert>
       )}
-      {!data && !err && <p className="muted">{t('common.loading')}</p>}
+      {!data && !err && <Loading />}
 
       {data && (
         <>

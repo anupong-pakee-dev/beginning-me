@@ -7,6 +7,7 @@ import { Alert, Field, useErrorText } from './common';
 import { DateField } from './DateField';
 import { notify } from '../lib/notify';
 import { Icon } from './Icon';
+import { BusyButton } from './Loading';
 
 interface Props {
   entry?: Entry;
@@ -147,9 +148,9 @@ function EntryFields({
             {t('common.cancel')}
           </button>
         )}
-        <button className="btn btn-primary" disabled={pending}>
+        <BusyButton className="btn btn-primary" pending={pending}>
           {pending ? t('common.saving') : t('common.save')}
-        </button>
+        </BusyButton>
       </div>
     </form>
   );

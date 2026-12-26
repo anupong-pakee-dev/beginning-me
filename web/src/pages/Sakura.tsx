@@ -8,6 +8,7 @@ import { useLocale } from '../i18n';
 import { api, type MonthSummary, type SavingsOverview } from '../lib/api';
 import { formatMoney, formatMonthTitle } from '../lib/format';
 import { sakuraLevel, sakuraStage, savingsLevel, savingsStage, type SakuraStage } from '../lib/sakura';
+import { Loading } from '../components/Loading';
 
 const STAGE_CLASS: Record<SakuraStage, string> = { empty: 'stage-bloom', full: 'stage-bloom', bloom: 'stage-bloom', fall: 'stage-fall', bare: 'stage-bare' };
 
@@ -56,7 +57,7 @@ function LedgerTree() {
       )}
 
       {!!err && <Alert>{error(err)}</Alert>}
-      {!months && !err && <p className="muted">{t('common.loading')}</p>}
+      {!months && !err && <Loading />}
 
       {months && m && (
         <div className="sakura-body">
@@ -139,7 +140,7 @@ function SavingsTree() {
   }, []);
 
   if (err) return <Alert>{error(err)}</Alert>;
-  if (!data) return <p className="muted">{t('common.loading')}</p>;
+  if (!data) return <Loading />;
 
   const goal = data.goals.find((g) => g.id === pick);
   const name = goal ? goal.name : t('sakura.savings.allGoals');

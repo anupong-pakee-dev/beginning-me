@@ -8,6 +8,7 @@ import { useLocale } from '../i18n';
 import { api, ApiError } from '../lib/api';
 import { formatDate } from '../lib/format';
 import { THEME_PREFS, useThemePref } from '../theme';
+import { BusyButton } from '../components/Loading';
 
 function ThemePicker() {
   const { t } = useTranslation();
@@ -139,9 +140,9 @@ export function Settings() {
                   <Field label={t('settings.confirmPassword')} name="confirmPassword" type="password" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} error={mismatch ? t('settings.mismatch') : undefined} />
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-                  <button className="btn btn-primary" disabled={pw.pending}>
+                  <BusyButton className="btn btn-primary" pending={pw.pending}>
                     {t('settings.savePassword')}
-                  </button>
+                  </BusyButton>
                 </div>
               </form>
             </section>

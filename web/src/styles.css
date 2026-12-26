@@ -385,6 +385,7 @@ input[aria-invalid='true'] { border-color: var(--neg); }
 .stat-balance.negative .stat-value { color: var(--neg); }
 .badge-negative { align-self: flex-start; font-size: 0.75rem; font-weight: 700; color: var(--neg-ink); background: var(--neg-soft); border-radius: 999px; padding: 0.05rem 0.55rem; }
 .dash-body { display: grid; grid-template-columns: minmax(0, 1fr) clamp(290px, 27vw, 380px); gap: 1.5rem; align-items: start; }
+.dash-body[hidden] { display: none; }
 .dash-lists { min-width: 0; display: flex; flex-direction: column; gap: 1.5rem; }
 .quick-add { min-width: 0; position: sticky; top: 1.5rem; }
 .quick-add h2 { margin-bottom: 1rem; }
@@ -745,4 +746,38 @@ td.negative { color: var(--neg); font-weight: 600; }
 
 @media (prefers-reduced-motion: reduce) {
   .notice, .notice-blossom, .nf-blossom { animation: none; }
+}
+
+/* ---------- confirm dialog + loading ---------- */
+.confirm { width: min(400px, calc(100vw - 2rem)); padding: 0; border-radius: 26px; border: 1px solid color-mix(in srgb, var(--st) 18%, var(--line-2)); background: linear-gradient(180deg, var(--st-wash) 0%, var(--surface) 46%); --blossom-ink: var(--st); --blossom-heart: var(--surface); }
+.confirm[open] { animation: confirm-in 0.32s cubic-bezier(0.2, 0.9, 0.25, 1.1) both; }
+.confirm::backdrop { -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
+.confirm-body { padding: 1.6rem 1.5rem 1.4rem; text-align: center; }
+.confirm-blossom { animation: blossom-open 0.6s 0.05s cubic-bezier(0.2, 0.9, 0.3, 1.2) both; }
+.confirm h2 { margin: 0.6rem 0 0.4rem; font-size: 1.25rem; }
+.confirm p { margin: 0; color: var(--muted); white-space: pre-line; overflow-wrap: anywhere; }
+.confirm-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; margin-top: 1.35rem; }
+.btn-danger { background: var(--st-error); color: #fff; }
+:root[data-theme='dark'] .btn-danger { color: #2a0d15; }
+.btn-danger:hover { filter: brightness(1.08); }
+@keyframes confirm-in { from { opacity: 0; transform: translateY(16px) scale(0.95); } to { opacity: 1; transform: none; } }
+
+.loading { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.75rem; padding: 2.5rem 1rem; min-height: 220px; color: var(--muted); font-size: 0.95rem; animation: loading-in 0.3s 0.18s both; }
+.loading-page { min-height: 100vh; min-height: 100dvh; background: var(--auth-sky); }
+.modal .loading, .auth-card .loading { min-height: 140px; padding: 1rem; }
+.blossom-loading { --blossom-petal: var(--accent-line); --blossom-heart: var(--surface); --blossom-ink: var(--accent); animation: loading-turn 9s linear infinite; }
+.blossom-loading .blossom-petals path { animation: petal-breathe 1.5s ease-in-out infinite; }
+.blossom-loading .blossom-petals path:nth-child(2) { animation-delay: 0.15s; }
+.blossom-loading .blossom-petals path:nth-child(3) { animation-delay: 0.3s; }
+.blossom-loading .blossom-petals path:nth-child(4) { animation-delay: 0.45s; }
+.blossom-loading .blossom-petals path:nth-child(5) { animation-delay: 0.6s; }
+.blossom-busy { --blossom-petal: currentColor; --blossom-heart: transparent; --blossom-ink: transparent; animation: loading-turn 1.4s linear infinite; }
+@keyframes loading-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes loading-turn { to { transform: rotate(360deg); } }
+/* the scale property leaves each petal's own rotate() attribute alone */
+@keyframes petal-breathe { 0%, 100% { opacity: 0.25; scale: 0.72; } 45% { opacity: 1; scale: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .confirm[open], .confirm-blossom, .blossom-loading, .blossom-busy { animation: none; }
+  .blossom-loading .blossom-petals path { animation-name: petal-fade; }
+  @keyframes petal-fade { 0%, 100% { opacity: 0.3; } 45% { opacity: 1; } }
 }
