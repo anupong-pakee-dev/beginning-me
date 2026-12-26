@@ -52,7 +52,7 @@ export function SakuraTree({ level, label }: { level: BloomLevel; label: string 
             <circle cx="279" cy="62" r="1.3" />
           </g>
         </g>
-        <path d="M-10 352 C60 318 120 330 180 340 C240 350 300 318 360 334 L360 420 L-10 420 Z" style={{ fill: 'var(--hill)' }} />
+        <path d="M-600 352 L-10 352 C60 318 120 330 180 340 C240 350 300 318 360 334 L950 334 L950 420 L-600 420 Z" style={{ fill: 'var(--hill)' }} />
         <ellipse cx="175" cy="410" rx="230" ry="44" fill="url(#sk-grass)" />
         <ellipse cx="178" cy="398" rx="70" ry="10" style={{ fill: 'var(--grass-3)' }} opacity="0.5" />
       </svg>

@@ -3,8 +3,11 @@ import { buildGround, buildTree, layoutTree, openBlossoms, sakuraLevel, sakuraSt
 
 describe('sakura level and stage', () => {
   it('maps the share of income kept to a bloom level', () => {
-    expect(sakuraLevel(100, 65)).toBeCloseTo(1); // kept 35% → full
-    expect(sakuraLevel(100, 105)).toBe(0); // spent 5% more than earned → bare
+    expect(sakuraLevel(100, 0)).toBe(1);
+    expect(sakuraLevel(100, 10)).toBe(1); // kept 90% → full
+    expect(sakuraLevel(100, 55)).toBeCloseTo(0.5); // kept 45% → halfway
+    expect(sakuraLevel(100, 91)).toBeCloseTo(0.1); // kept 9%
+    expect(sakuraLevel(100, 100)).toBe(0); // nothing left → bare
     expect(sakuraLevel(100, 200)).toBe(0);
     expect(sakuraLevel(0, 50)).toBe(0);
   });
@@ -15,9 +18,16 @@ describe('sakura level and stage', () => {
     expect(buildGround(null)).toEqual({ carpet: ['', ''], falling: [], fallen: [] });
   });
 
+  it('reaches full at 90% for any income, whatever the rounding', () => {
+    for (let income = 1000; income < 200_000; income += 1000) expect(sakuraStage(income, income / 10)).toBe('full');
+  });
+
   it('names the stage', () => {
-    expect(sakuraStage(4_500_000, 3_255_000)).toBe('full'); // kept 28%
-    expect(sakuraStage(4_000_000, 3_550_000)).toBe('fall'); // kept 11%
+    expect(sakuraStage(4_500_000, 450_000)).toBe('full'); // kept 90%
+    expect(sakuraStage(4_500_000, 450_100)).toBe('bloom'); // just under
+    expect(sakuraStage(4_000_000, 2_200_000)).toBe('bloom'); // kept 45%
+    expect(sakuraStage(4_500_000, 3_255_000)).toBe('fall'); // kept 28%
+    expect(sakuraStage(4_000_000, 4_000_000)).toBe('bare'); // nothing left
     expect(sakuraStage(4_200_000, 4_430_000)).toBe('bare'); // negative
     expect(sakuraStage(0, 0)).toBe('empty');
   });

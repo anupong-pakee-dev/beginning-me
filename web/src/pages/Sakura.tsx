@@ -3,16 +3,13 @@ import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Alert, useErrorText } from '../components/common';
 import { Icon } from '../components/Icon';
+import { keptPct, MonthTree, STAGE_CLASS } from '../components/MonthTree';
 import { SakuraTree } from '../components/SakuraTree';
 import { useLocale } from '../i18n';
 import { api, type MonthSummary, type SavingsOverview } from '../lib/api';
 import { formatMoney, formatMonthTitle } from '../lib/format';
-import { sakuraLevel, sakuraStage, savingsLevel, savingsStage, type SakuraStage } from '../lib/sakura';
+import { sakuraLevel, sakuraStage, savingsLevel, savingsStage } from '../lib/sakura';
 import { Loading } from '../components/Loading';
-
-const STAGE_CLASS: Record<SakuraStage, string> = { empty: 'stage-bloom', full: 'stage-bloom', bloom: 'stage-bloom', fall: 'stage-fall', bare: 'stage-bare' };
-
-const keptPct = (m: MonthSummary) => (m.income > 0 ? Math.round((m.balance / m.income) * 100) : 0);
 
 type TreeKind = 'ledger' | 'savings';
 
@@ -61,13 +58,7 @@ function LedgerTree() {
 
       {months && m && (
         <div className="sakura-body">
-          <section className="sakura-scene-card">
-            <SakuraTree level={level} label={t('sakura.sceneLabel', { month: formatMonthTitle(m.month, locale), stage: stageName })} />
-            <span className={`sakura-badge ${STAGE_CLASS[stage]}`} aria-hidden="true">
-              {stage === 'bare' && '▼ '}
-              {stageName}
-            </span>
-          </section>
+          <MonthTree m={m} />
 
           <div className="sakura-side">
             <section className="card sakura-status" aria-live="polite">

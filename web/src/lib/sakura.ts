@@ -9,19 +9,21 @@ export type SakuraStage = 'empty' | 'full' | 'bloom' | 'fall' | 'bare';
 /** 0 bare … 1 full bloom, or null when there is nothing to show yet: no flowers, and none fallen either. */
 export type BloomLevel = number | null;
 
-/** Savings 35%+ → full bloom; ~ -5% (spent more than earned) → bare. */
+/** Share of the month's income that must be left for a full bloom. */
+const FULL_BLOOM = 0.9;
+
+/** Grows evenly with the share of income left: none → bare, 90%+ → full bloom. */
 export function sakuraLevel(income: number, expense: number): BloomLevel {
   if (income <= 0) return expense > 0 ? 0 : null;
-  const saved = (income - expense) / income;
-  return Math.max(0, Math.min(1, (saved + 0.05) / 0.4));
+  return Math.max(0, Math.min(1, (income - expense) / (income * FULL_BLOOM)));
 }
 
 export function sakuraStage(income: number, expense: number): SakuraStage {
   const level = sakuraLevel(income, expense);
   if (level === null) return 'empty';
-  if (level >= 0.75) return 'full';
-  if (level >= 0.45) return 'bloom';
-  if (level >= 0.15) return 'fall';
+  if (level >= 1) return 'full';
+  if (level >= 0.5) return 'bloom';
+  if (level > 0) return 'fall';
   return 'bare';
 }
 

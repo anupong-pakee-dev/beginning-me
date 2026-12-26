@@ -265,7 +265,7 @@
     "title": "My sakura tree",
     "kept": "Saved {{pct}}%",
     "history": "Your tree, last 6 months",
-    "howItWorks": "The more of your income you keep, the more the tree blooms: 35% or more is full bloom. When spending goes past income, the petals and leaves fall.",
+    "howItWorks": "The more of your income you keep, the more the tree blooms: 90% left is full bloom, and it thins out evenly from there. When nothing is left, the petals and leaves fall.",
     "sceneLabel": "Sakura tree for {{month}}: {{stage}}",
     "stage": {
       "empty": "Waiting to bud",
@@ -277,9 +277,9 @@
     "text": {
       "empty": "No entries this month yet. Add income and expenses and the tree will start to bud.",
       "full": "You kept a good share of your income, so the tree is in full bloom. Keep it up!",
-      "bloom": "You still saved some. Trim a little spending and it will bloom fully.",
+      "bloom": "At least half the way to full bloom. The less you spend, the more it blooms.",
       "fall": "Spending is getting high and petals are starting to fall. See what you can cut.",
-      "bare": "You spent more than you earned, so nearly every petal has fallen. Next month is a fresh start."
+      "bare": "Nothing is left of your income, so nearly every petal has fallen. Next month is a fresh start."
     },
     "treeKind": "Choose a tree",
     "tree": {

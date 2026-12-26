@@ -22,7 +22,8 @@ interface Props {
 }
 
 const PHONE = '(max-width: 899px)';
-function usePhone() {
+/** The one-column layout with the tab bar. */
+export function usePhone() {
   return useSyncExternalStore(
     (fn) => {
       const m = window.matchMedia(PHONE);

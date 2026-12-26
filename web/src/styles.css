@@ -387,7 +387,13 @@ input[aria-invalid='true'] { border-color: var(--neg); }
 .dash-main { min-width: 0; grid-column: -2; }
 .dash-body[hidden] { display: none; }
 /* what is left, how long it must last, and the two totals that filter the list */
-.money { position: sticky; top: 1.5rem; padding: 1.5rem; border-color: transparent; background: var(--grad); }
+.dash-side { position: sticky; top: 1.5rem; max-height: calc(100dvh - 8rem); display: flex; flex-direction: column; gap: 1rem; }
+.dash-side .money { flex: none; }
+/* the month's tree takes the height left under the summary; the hills run on past its sides */
+.home-tree { flex: 0 1 auto; aspect-ratio: 350 / 420; min-height: 220px; }
+.home-tree .scene { position: absolute; bottom: 0; left: 50%; height: 100%; aspect-ratio: 350 / 420; transform: translateX(-50%); }
+.home-tree .scene svg { overflow: visible; }
+.money { padding: 1.5rem; border-color: transparent; background: var(--grad); }
 .money > div:first-child { display: flex; flex-direction: column; }
 .money-label, .money-spent, .money-hint { color: var(--on-grad-muted); font-size: 0.88rem; }
 .money-value { font-size: 2.4rem; line-height: 1.25; font-weight: 700; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
@@ -719,7 +725,8 @@ td.negative { color: var(--neg); font-weight: 600; }
   .quick-add, .list-hint, .list-reset, .money-hint { display: none; }
   .dash-body { gap: 0; }
   .dash-main { grid-column: auto; }
-  .money { position: static; padding: 1rem 1.1rem 1.1rem; border-radius: 22px; }
+  .dash-side { position: static; max-height: none; }
+  .money { padding: 1rem 1.1rem 1.1rem; border-radius: 22px; }
   .money-value { font-size: 2.15rem; }
   .list-menu { display: block; margin-right: -0.4rem; }
   .home-frequent { display: block; margin-top: 1rem; }

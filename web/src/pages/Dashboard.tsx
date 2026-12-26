@@ -2,11 +2,12 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { Alert, useErrorText } from '../components/common';
-import { EntryForm, FrequentChips, QuickAdd } from '../components/EntryForm';
+import { EntryForm, FrequentChips, QuickAdd, usePhone } from '../components/EntryForm';
 import { EntryRows } from '../components/EntryRows';
 import { CopyDialog } from '../components/CopyDialog';
 import { ExportDialog } from '../components/ExportDialog';
 import { Icon, type IconName } from '../components/Icon';
+import { MonthTree } from '../components/MonthTree';
 import { useLocale } from '../i18n';
 import { api, type Entry, type MonthSummary } from '../lib/api';
 import { notify } from '../lib/notify';
@@ -113,6 +114,7 @@ const FREQUENT_DAYS = 120;
 
 export function Dashboard() {
   const { t } = useTranslation();
+  const phone = usePhone();
   const locale = useLocale();
   const { error } = useErrorText();
   // A link from a note in note_me names the entry's month and the entry to pick out.
@@ -297,7 +299,13 @@ export function Dashboard() {
 
       {/* Hidden until the first load ends, so "no entries yet" never shows while waiting. */}
       <div className="dash-body" hidden={!summary && !loadErr}>
-        {summary && <Summary s={summary} month={month} filter={filter} onFilter={setFilter} />}
+        {summary && (
+          <div className="dash-side">
+            <Summary s={summary} month={month} filter={filter} onFilter={setFilter} />
+            {/* phones have the tree on its own tab */}
+            {!phone && <MonthTree m={summary} home />}
+          </div>
+        )}
 
         <div className="dash-main">
           {often.length > 0 && (
