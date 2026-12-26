@@ -74,6 +74,23 @@ export class LedgerRepo {
         return map(rows[0]);
       },
 
+      /**
+       * Copies entries into `month` in one statement, so either all of them land or none.
+       * The day of the month stays (31 becomes the last day of a shorter month); notes are not copied.
+       */
+      async copyToMonth(ids: string[], month: string): Promise<Entry[]> {
+        const rows = await db.query<Entry>(
+          `INSERT INTO entries (user_id, type, name, amount, occurred_on)
+           SELECT user_id, type, name, amount,
+                  LEAST($3::date + (EXTRACT(DAY FROM occurred_on)::int - 1), ($3::date + interval '1 month' - interval '1 day')::date)
+           FROM entries
+           WHERE user_id = $1 AND deleted_at IS NULL AND id = ANY($2::uuid[])
+           RETURNING ${COLS}`,
+          [userId, ids, `${month}-01`],
+        );
+        return rows.map(map);
+      },
+
       /** Attaches a note to an entry that has none yet. */
       async attachNote(id: string, noteId: string, now: Date): Promise<Entry | undefined> {
         const rows = await db.query<Entry>(

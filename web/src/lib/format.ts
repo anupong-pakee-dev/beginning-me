@@ -90,6 +90,12 @@ export function addDays(iso: string, delta: number): string {
   return new Date(Date.UTC(y, m - 1, d + delta)).toISOString().slice(0, 10);
 }
 
+/** Same day in another month; the 31st becomes the last day of a shorter one. Mirrors the server's copy. */
+export function dayInMonth(iso: string, month: string): string {
+  const [y, m] = month.split('-').map(Number);
+  return `${month}-${String(Math.min(Number(iso.slice(8)), daysInMonth(y, m))).padStart(2, '0')}`;
+}
+
 export const daysInMonth = (year: number, month1: number) => new Date(Date.UTC(year, month1, 0)).getUTCDate();
 
 export function detectLocale(languages: readonly string[] = navigator.languages ?? [navigator.language]): Locale {

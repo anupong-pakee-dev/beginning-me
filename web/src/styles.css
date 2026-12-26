@@ -558,6 +558,30 @@ td.negative { color: var(--neg); font-weight: 600; }
 .page-head > .btn-primary { display: inline-flex; align-items: center; gap: 0.35rem; }
 .tree-switch { margin-bottom: 1rem; }
 
+/* ── copy from last month ────────────── */
+.copy-dialog { width: min(560px, calc(100vw - 2rem)); }
+.copy-dialog .segmented { display: grid; width: 100%; }
+.copy-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin: 0.9rem 0 0.4rem; }
+.copy-head .btn-link { min-height: 32px; }
+.copy-list { list-style: none; margin: 0; padding: 0; max-height: min(46vh, 420px); overflow: auto; border: 1px solid var(--line); border-radius: 12px; }
+.copy-list li + li { border-top: 1px solid var(--line-3); }
+.copy-list label { display: flex; align-items: center; gap: 0.75rem; padding: 0.6rem 0.9rem; min-height: 52px; cursor: pointer; }
+.copy-list label:hover { background: var(--surface-2); }
+.copy-list input { width: 20px; height: 20px; min-height: 0; margin: 0; flex: none; accent-color: var(--accent); }
+.copy-has { color: var(--warn); background: var(--warn-bg); border-radius: 999px; padding: 0 0.5rem; font-weight: 600; white-space: nowrap; }
+.copy-sum { margin: 0.6rem 0 0.75rem; }
+
+/* ── export dialog ───────────────────── */
+.head-actions { display: flex; gap: 0.6rem; }
+.head-actions .btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.45rem; }
+.export-dialog { width: min(560px, calc(100vw - 2rem)); }
+.export-dialog .segmented { display: grid; width: 100%; }
+.export-dialog .segmented .seg { line-height: 1.25; text-align: center; }
+.export-preview { height: 230px; overflow: auto; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+.export-preview canvas { display: block; width: 100%; height: auto; }
+.export-preview .loading, .export-preview .empty { min-height: 100%; margin: 0; padding: 1rem; color: #5e4652; }
+.export-note { min-height: 1.4em; margin: 0.4rem 0 0.75rem; }
+
 /* ── phone ───────────────────────────── */
 @media (max-width: 899px) {
   .sidebar { display: none; }
@@ -583,6 +607,9 @@ td.negative { color: var(--neg); font-weight: 600; }
   .month-bar { width: 100%; justify-content: space-between; }
   .month-title { font-size: 1.25rem; }
   .today-link { display: none; }
+  .head-actions { display: grid; grid-template-columns: 3fr 2fr; width: 100%; }
+  .head-actions .btn { padding-inline: 0.5rem; line-height: 1.25; }
+  .page-head:has(.head-actions) { gap: 0.6rem; }
   .hero { grid-template-columns: 1fr 1fr; gap: 0.6rem; }
   .goal-list { grid-template-columns: 1fr; gap: 0.75rem; }
   .tree-switch { display: grid; width: 100%; }

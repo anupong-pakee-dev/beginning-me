@@ -155,11 +155,15 @@ export const api = {
     request<{ ok: true }>('POST', '/account/change-password', { currentPassword, newPassword }),
   // ledger
   entries: (month: string) => request<{ month: string; entries: Entry[] }>('GET', `/entries?month=${month}`),
+  /** Both days included; at most 366 days. */
+  entriesBetween: (from: string, to: string) => request<{ entries: Entry[] }>('GET', `/entries?from=${from}&to=${to}`),
   /** `note` makes a new note in note_me and attaches it (single sign-on only). */
   createEntry: (b: { type: EntryType; name: string; amount: number; occurred_on: string; note?: { body: string } }) =>
     request<{ entry: Entry }>('POST', '/entries', b),
   updateEntry: (id: string, b: Partial<{ type: EntryType; name: string; amount: number; occurred_on: string; note: { body: string } }>) =>
     request<{ entry: Entry }>('PATCH', `/entries/${id}`, b),
+  /** Copies entries into `month`, keeping the day of the month. All or nothing. */
+  copyEntries: (ids: string[], month: string) => request<{ entries: Entry[] }>('POST', '/entries/copy', { ids, month }),
   deleteEntry: (id: string) => request<{ ok: true }>('DELETE', `/entries/${id}`),
   // reports
   summary: (month: string) => request<MonthSummary>('GET', `/reports/summary?month=${month}`),

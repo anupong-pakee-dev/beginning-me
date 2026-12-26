@@ -13,6 +13,7 @@ import {
   parseAmount,
   toCeYear,
   todayIso,
+  dayInMonth,
 } from './format';
 
 describe('dates by language', () => {
@@ -79,5 +80,13 @@ describe('addDays', () => {
     expect(addDays('2026-12-01', -1)).toBe('2026-11-30');
     expect(addDays('2026-12-31', 1)).toBe('2027-01-01');
     expect(addDays('2028-03-01', -1)).toBe('2028-02-29');
+  });
+});
+
+describe('dayInMonth', () => {
+  it('keeps the day, up to the end of a shorter month', () => {
+    expect(dayInMonth('2026-12-25', '2027-01')).toBe('2027-01-25');
+    expect(dayInMonth('2027-01-31', '2027-02')).toBe('2027-02-28');
+    expect(dayInMonth('2028-01-31', '2028-02')).toBe('2028-02-29');
   });
 });

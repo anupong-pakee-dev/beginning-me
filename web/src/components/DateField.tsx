@@ -7,7 +7,7 @@ import { daysInMonth, displayYear, monthName, todayIso } from '../lib/format';
  * Its value is always an ISO CE date — the BE year is converted back before it leaves here.
  * (A native <input type="date"> can't be forced to show Buddhist-era years.)
  */
-export function DateField({ id, value, onChange }: { id: string; value: string; onChange(iso: string): void }) {
+export function DateField({ id, value, onChange, label }: { id: string; value: string; onChange(iso: string): void; label?: string }) {
   const { t } = useTranslation();
   const locale = useLocale();
   const [y, m, d] = value.split('-').map(Number);
@@ -22,7 +22,7 @@ export function DateField({ id, value, onChange }: { id: string; value: string; 
 
   return (
     <fieldset className="field date-field">
-      <legend id={`${id}-legend`}>{t('entry.date')}</legend>
+      <legend id={`${id}-legend`}>{label ?? t('entry.date')}</legend>
       <div className="date-selects">
         <select id={id} aria-label={t('date.day')} value={d} onChange={(e) => set(y, m, Number(e.target.value))}>
           {Array.from({ length: daysInMonth(y, m) }, (_, i) => i + 1).map((n) => (

@@ -4,6 +4,8 @@ import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '../auth';
 import { Alert, useErrorText } from '../components/common';
 import { EntryForm, QuickAdd } from '../components/EntryForm';
+import { CopyDialog } from '../components/CopyDialog';
+import { ExportDialog } from '../components/ExportDialog';
 import { Icon } from '../components/Icon';
 import { useLocale } from '../i18n';
 import { api, noteUrl, type Entry, type MonthSummary } from '../lib/api';
@@ -118,6 +120,8 @@ export function Dashboard() {
   const [summary, setSummary] = useState<MonthSummary | null>(null);
   const [loadErr, setLoadErr] = useState<unknown>(null);
   const [form, setForm] = useState<{ entry?: Entry } | null>(null);
+  const [copying, setCopying] = useState(false);
+  const [exporting, setExporting] = useState(false);
   const [filter, setFilter] = useState<Filter>('all');
 
   const load = useCallback(async () => {
@@ -188,6 +192,16 @@ export function Dashboard() {
             </button>
           )}
         </nav>
+        <div className="head-actions">
+          <button type="button" className="btn btn-ghost copy-btn" onClick={() => setCopying(true)}>
+            <Icon name="copy" size={18} />
+            {t('copy.open')}
+          </button>
+          <button type="button" className="btn btn-ghost export-btn" onClick={() => setExporting(true)}>
+            <Icon name="download" size={18} />
+            {t('export.open')}
+          </button>
+        </div>
       </div>
 
       {!!loadErr && (
@@ -247,6 +261,16 @@ export function Dashboard() {
         <Icon name="plus" size={22} />
         {t('entry.addTitle')}
       </button>
+
+      {copying && (
+        <CopyDialog
+          month={month}
+          defaultType={filter}
+          onClose={() => setCopying(false)}
+          onCopied={() => void load()}
+        />
+      )}
+      {exporting && <ExportDialog month={month} defaultType={filter} onClose={() => setExporting(false)} />}
 
       {form && (
         <EntryForm

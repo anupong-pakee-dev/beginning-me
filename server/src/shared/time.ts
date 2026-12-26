@@ -44,6 +44,13 @@ export function addMonths(month: string, delta: number): string {
   return `${String(Math.floor(idx / 12)).padStart(4, '0')}-${String((idx % 12) + 1).padStart(2, '0')}`;
 }
 
+/** Days from one ISO date to another. */
+export const daysBetween = (from: string, to: string) => Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000);
+
+export function addDays(iso: string, delta: number): string {
+  return new Date(Date.parse(iso) + delta * 86_400_000).toISOString().slice(0, 10);
+}
+
 /** Half-open date range [from, to) covering the month. */
 export function monthRange(month: string): { from: string; to: string } {
   return { from: `${month}-01`, to: `${addMonths(month, 1)}-01` };

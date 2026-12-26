@@ -30,6 +30,51 @@ describe('ledger & reports', () => {
     expect(list.body.entries.map((e: any) => e.name)).toEqual(['โบนัส', 'เงินเดือน']);
   });
 
+  it('lists a span of days, both ends included', async () => {
+    const a = await registered(ctx.app);
+    const b = await registered(ctx.app, 'other@example.com');
+    for (const d of ['2026-10-31', '2026-11-01', '2026-11-30', '2026-12-01', '2026-12-31'])
+      await a.post('/entries', { type: d.endsWith('01') ? 'income' : 'expense', name: d, amount: 100, occurred_on: d });
+    const names = async (q: string) => (await a.get(`/entries?${q}`)).body.entries.map((e: any) => e.name);
+
+    expect(await names('from=2026-11-01&to=2026-12-01')).toEqual(['2026-12-01', '2026-11-30', '2026-11-01']);
+    expect(await names('from=2026-12-31&to=2026-12-31')).toEqual(['2026-12-31']);
+    expect(await names('from=2026-10-01&to=2026-12-31&type=income')).toEqual(['2026-12-01', '2026-11-01']);
+    expect((await b.get('/entries?from=2026-10-01&to=2026-12-31')).body.entries).toEqual([]);
+
+    expect((await a.get('/entries?from=2026-01-01&to=2027-01-01')).status).toBe(200); // 366 days
+    for (const bad of ['from=2026-12-02&to=2026-12-01', 'from=2026-01-01&to=2027-01-02', 'from=2026-12-01', 'to=2026-12-01', 'from=2569-12-01&to=2569-12-31', 'from=2026-02-30&to=2026-03-01'])
+      expect((await a.get(`/entries?${bad}`)).status, bad).toBe(400);
+  });
+
+  it('copies chosen entries into another month', async () => {
+    const a = await registered(ctx.app);
+    const b = await registered(ctx.app, 'other@example.com');
+    const make = async (ag: Agent, type: string, name: string, d: string) =>
+      (await ag.post('/entries', { type, name, amount: 700, occurred_on: d })).body.entry.id as string;
+    const salary = await make(a, 'income', 'Salary', '2027-01-25');
+    const rent = await make(a, 'expense', 'Rent', '2027-01-31');
+    const gone = await make(a, 'expense', 'Deleted', '2027-01-05');
+    await a.del(`/entries/${gone}`);
+    const theirs = await make(b, 'expense', 'Not yours', '2027-01-05');
+
+    const res = await a.post('/entries/copy', { ids: [salary, rent, rent, gone, theirs], month: '2027-02' });
+    expect(res.status).toBe(201);
+    const list = (await a.get('/entries?month=2027-02')).body.entries;
+    // The 31st becomes the last day of February; a repeated id is copied once.
+    expect(list.map((e: any) => [e.type, e.name, e.amount, e.occurredOn, e.noteId])).toEqual([
+      ['expense', 'Rent', 700, '2027-02-28', null],
+      ['income', 'Salary', 700, '2027-02-25', null],
+    ]);
+    expect((await a.get('/entries?month=2027-01')).body.entries).toHaveLength(2); // originals stay
+    expect((await b.get('/entries?month=2027-02')).body.entries).toEqual([]);
+
+    expect((await a.post('/entries/copy', { ids: [theirs], month: '2027-02' })).status).toBe(404);
+    for (const bad of [{ ids: [], month: '2027-02' }, { ids: ['x'], month: '2027-02' }, { ids: [rent], month: '2570-02' }, { ids: [rent] }])
+      expect((await a.post('/entries/copy', bad)).status).toBe(400);
+    expect((await new Agent(ctx.app).post('/entries/copy', { ids: [rent], month: '2027-02' })).status).toBe(401);
+  });
+
   it('negative balance and empty month', async () => {
     const a = await registered(ctx.app);
     await a.post('/entries', { type: 'income', name: 'Salary', amount: 1000, occurred_on: '2026-11-01' });

@@ -24,14 +24,26 @@ export class LedgerService {
       ...input,
       occurredOn: input.occurredOn ?? todayInBangkok(this.d.clock.now()),
     });
-    await this.d.events.emit('entry.created', {
+    await this.created(userId, entry);
+    return entry;
+  }
+
+  /** Copies the user's own entries into another month; ids that aren't theirs (or are deleted) are skipped. */
+  async copyToMonth(userId: string, ids: string[], month: string): Promise<Entry[]> {
+    const entries = await this.d.repo.forUser(userId).copyToMonth(ids, month);
+    if (!entries.length) throw new AppError('NOT_FOUND');
+    for (const e of entries) await this.created(userId, e);
+    return entries;
+  }
+
+  private created(userId: string, entry: Entry) {
+    return this.d.events.emit('entry.created', {
       userId,
       entryId: entry.id,
       type: entry.type,
       amount: entry.amount,
       occurredOn: entry.occurredOn,
     });
-    return entry;
   }
 
   async update(

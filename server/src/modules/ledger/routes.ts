@@ -2,7 +2,7 @@ import type { FastifyPluginAsync } from 'fastify';
 import { z } from 'zod';
 import { AppError } from '../../shared/errors.js';
 import { requireUser } from '../../shared/http.js';
-import { currentMonth, monthRange, type Clock } from '../../shared/time.js';
+import { addDays, currentMonth, daysBetween, monthRange, type Clock } from '../../shared/time.js';
 import {
   amountSchema,
   entryNameSchema,
@@ -20,6 +20,12 @@ export interface NotesGateway {
 }
 
 const noteSchema = z.object({ body: z.string({ error: 'FIELD_INVALID' }).max(10_000, { error: 'FIELD_INVALID' }) }).optional();
+
+/** Longest span one request may list (a leap year). */
+const MAX_RANGE_DAYS = 366;
+
+/** Most entries one copy may take. */
+const MAX_COPY = 1000;
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -42,9 +48,22 @@ export function ledgerRoutes(deps: { ledger: LedgerService; clock: Clock; notes?
     app.get('/entries', async (req) => {
       const { user } = requireUser(req);
       const q = parse(
-        z.object({ month: monthSchema.optional(), type: z.union([entryTypeSchema, z.literal('')]).optional() }),
+        z.object({
+          month: monthSchema.optional(),
+          from: isoDateSchema.optional(),
+          to: isoDateSchema.optional(),
+          type: z.union([entryTypeSchema, z.literal('')]).optional(),
+        }),
         req.query,
       );
+      // ?from&to (both days included) lists any span, e.g. for an export; otherwise one month.
+      if (q.from || q.to) {
+        if (!q.from || !q.to) throw new AppError('VALIDATION_FAILED', { [q.from ? 'to' : 'from']: { code: 'FIELD_REQUIRED' } });
+        const days = daysBetween(q.from, q.to) + 1;
+        if (days < 1 || days > MAX_RANGE_DAYS) throw new AppError('VALIDATION_FAILED', { to: { code: 'FIELD_DATE' } });
+        const entries = await ledger.list(user.id, { from: q.from, to: addDays(q.to, 1) }, q.type || undefined);
+        return { from: q.from, to: q.to, entries };
+      }
       const month = q.month ?? currentMonth(clock.now());
       const entries = await ledger.list(user.id, monthRange(month), q.type || undefined);
       return { month, entries };
@@ -72,6 +91,16 @@ export function ledgerRoutes(deps: { ledger: LedgerService; clock: Clock; notes?
         noteId,
       });
       return reply.code(201).send({ entry });
+    });
+
+    app.post('/entries/copy', async (req, reply) => {
+      const { user } = requireUser(req);
+      const invalid = { error: 'FIELD_INVALID' };
+      const body = parse(
+        z.strictObject({ ids: z.array(z.string(invalid).regex(UUID_RE, invalid), invalid).min(1, invalid).max(MAX_COPY, invalid), month: monthSchema }),
+        req.body,
+      );
+      return reply.code(201).send({ entries: await ledger.copyToMonth(user.id, body.ids, body.month) });
     });
 
     app.patch('/entries/:id', async (req) => {
