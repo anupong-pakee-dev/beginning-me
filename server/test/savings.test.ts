@@ -131,6 +131,67 @@ describe('savings', () => {
     expect((await a.get('/savings/goals/00000000-0000-0000-0000-000000000000/deposits')).status).toBe(404);
   });
 
+  describe('arranging and restoring', () => {
+    const goalNames = async (a: Agent) => (await a.get('/savings/goals')).body.goals.map((g: any) => g.name);
+    const goal = async (a: Agent, name: string) => (await a.post('/savings/goals', { name, target_amount: 10_000 })).body.goal.id as string;
+    const put = async (a: Agent, id: string, amount: number, day: string) =>
+      (await a.post(`/savings/goals/${id}/deposits`, { amount, occurred_on: day })).body.deposit.id as string;
+    const amounts = async (a: Agent, id: string) => (await a.get(`/savings/goals/${id}/deposits`)).body.deposits.map((d: any) => d.amount);
+
+    it('keeps the order of goals made by hand, new ones last', async () => {
+      const a = await registered(ctx.app);
+      const [x, y, z] = [await goal(a, 'x'), await goal(a, 'y'), await goal(a, 'z')];
+      expect((await a.req('PUT', '/savings/goals/order', { ids: [z, x, y] })).status).toBe(200);
+      await goal(a, 'new');
+      expect(await goalNames(a)).toEqual(['z', 'x', 'y', 'new']);
+      await a.req('PUT', '/savings/goals/order', { ids: [] });
+      expect(await goalNames(a)).toEqual(['x', 'y', 'z', 'new']);
+    });
+
+    it('arranges deposits within their day only', async () => {
+      const a = await registered(ctx.app);
+      const g = await goal(a, 'g');
+      const [one, two, old] = [await put(a, g, 1, '2026-12-02'), await put(a, g, 2, '2026-12-02'), await put(a, g, 3, '2026-12-01')];
+      expect(await amounts(a, g)).toEqual([2, 1, 3]);
+      await a.req('PUT', `/savings/goals/${g}/deposits/order`, { ids: [old, one, two] });
+      expect(await amounts(a, g)).toEqual([1, 2, 3]);
+      const moved = await a.patch(`/savings/deposits/${one}`, { occurred_on: '2026-12-01' });
+      expect(moved.body.deposit.position).toBeNull();
+    });
+
+    it('restores a goal with its deposits, but not one deleted before it', async () => {
+      const a = await registered(ctx.app);
+      const g = await goal(a, 'g');
+      const gone = await put(a, g, 100, '2026-12-01');
+      await put(a, g, 200, '2026-12-02');
+      await a.del(`/savings/deposits/${gone}`);
+      ctx.clock.advance(1000);
+      await a.del(`/savings/goals/${g}`);
+      expect((await a.post(`/savings/deposits/${gone}/restore`)).status).toBe(404); // its goal is gone
+      const back = await a.post(`/savings/goals/${g}/restore`);
+      expect(back.status).toBe(200);
+      expect(back.body.goal.saved).toBe(200);
+      expect((await a.post(`/savings/goals/${g}/restore`)).status).toBe(404); // not deleted any more
+      expect((await a.post(`/savings/deposits/${gone}/restore`)).body.goal.saved).toBe(300);
+    });
+
+    it("never touches someone else's goals or deposits", async () => {
+      const a = await registered(ctx.app, 'a@example.com');
+      const b = await registered(ctx.app, 'b@example.com');
+      const [x, y] = [await goal(a, 'x'), await goal(a, 'y')];
+      const [d1, d2] = [await put(a, x, 1, '2026-12-02'), await put(a, x, 2, '2026-12-02')];
+      await b.req('PUT', '/savings/goals/order', { ids: [y, x] });
+      await b.req('PUT', `/savings/goals/${x}/deposits/order`, { ids: [d1, d2] });
+      expect(await goalNames(a)).toEqual(['x', 'y']);
+      expect(await amounts(a, x)).toEqual([2, 1]);
+      await a.del(`/savings/deposits/${d1}`);
+      await a.del(`/savings/goals/${y}`);
+      expect((await b.post(`/savings/deposits/${d1}/restore`)).status).toBe(404);
+      expect((await b.post(`/savings/goals/${y}/restore`)).status).toBe(404);
+      expect((await a.req('PUT', '/savings/goals/order', { ids: ['nope'] })).status).toBe(400);
+    });
+  });
+
   describe('per-month plan', () => {
     it('remaining ÷ months left, counting the current month, rounded up', () => {
       // Dec 2026 → Jun 2027 = 7 months (Dec … Jun)

@@ -189,7 +189,7 @@ describe('account settings', () => {
 describe('migrations', () => {
   it('can be rolled back and re-applied', async () => {
     ctx = await setup();
-    expect(await migrateDown(ctx.db, 7)).toEqual(['007_rate_limits', '006_note_items_and_savings', '005_note_links', '004_sso', '003_savings_target_month', '002_savings', '001_init']);
-    expect(await migrateUp(ctx.db)).toEqual(['001_init', '002_savings', '003_savings_target_month', '004_sso', '005_note_links', '006_note_items_and_savings', '007_rate_limits']);
+    expect(await migrateDown(ctx.db, 9)).toEqual(['009_savings_position', '008_entry_position', '007_rate_limits', '006_note_items_and_savings', '005_note_links', '004_sso', '003_savings_target_month', '002_savings', '001_init']);
+    expect(await migrateUp(ctx.db)).toEqual(['001_init', '002_savings', '003_savings_target_month', '004_sso', '005_note_links', '006_note_items_and_savings', '007_rate_limits', '008_entry_position', '009_savings_position']);
   });
 });

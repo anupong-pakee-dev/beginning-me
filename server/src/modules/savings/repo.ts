@@ -8,6 +8,8 @@ export interface SavingsGoal {
   saved: number; // satang, SUM of live deposits
   /** The monthly to-do note made for this goal in note_me, if any. */
   noteId: string | null;
+  /** Place among the goals when arranged by hand; null = by age. */
+  position: number | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -21,6 +23,8 @@ export interface SavingsDeposit {
   noteId: string | null;
   /** The to-do items of that note this came from (one ticked item, or a ticked total). */
   noteItemIds: string[];
+  /** Place within its day when arranged by hand; null = by time added. */
+  position: number | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -33,10 +37,10 @@ export interface NoteDeposit extends SavingsDeposit {
 
 const GOAL_COLS = `g.id, g.name, g.target_amount AS "targetAmount", to_char(g.target_month, 'YYYY-MM') AS "targetMonth",
   COALESCE((SELECT SUM(d.amount) FROM savings_deposits d WHERE d.goal_id = g.id AND d.deleted_at IS NULL), 0)::bigint AS saved,
-  g.note_id AS "noteId", g.created_at AS "createdAt", g.updated_at AS "updatedAt"`;
+  g.note_id AS "noteId", g.position, g.created_at AS "createdAt", g.updated_at AS "updatedAt"`;
 
 const DEP_COLS = `id, goal_id AS "goalId", amount, occurred_on::text AS "occurredOn",
-  note_id AS "noteId", note_item_ids AS "noteItemIds", created_at AS "createdAt", updated_at AS "updatedAt"`;
+  note_id AS "noteId", note_item_ids AS "noteItemIds", position, created_at AS "createdAt", updated_at AS "updatedAt"`;
 
 const iso = (v: string) => new Date(v).toISOString();
 const mapGoal = (r: SavingsGoal): SavingsGoal => ({
@@ -75,7 +79,7 @@ export class SavingsRepo {
         const rows = await db.query<SavingsGoal>(
           `SELECT ${GOAL_COLS} FROM savings_goals g
            WHERE g.user_id = $1 AND g.deleted_at IS NULL
-           ORDER BY g.created_at ASC`,
+           ORDER BY g.position ASC NULLS LAST, g.created_at ASC`,
           [userId],
         );
         return rows.map(mapGoal);
@@ -123,11 +127,39 @@ export class SavingsRepo {
         return true;
       },
 
+      /** Brings back a deleted goal with the deposits that went with it (not ones deleted before). */
+      async restoreGoal(id: string, now: Date): Promise<SavingsGoal | undefined> {
+        const rows = await db.query<{ id: string }>(
+          `WITH old AS (
+             SELECT id, deleted_at FROM savings_goals WHERE user_id = $1 AND id = $2 AND deleted_at IS NOT NULL
+           ), d AS (
+             UPDATE savings_deposits x SET deleted_at = NULL FROM old
+             WHERE x.user_id = $1 AND x.goal_id = old.id AND x.deleted_at = old.deleted_at
+           )
+           UPDATE savings_goals g SET deleted_at = NULL, updated_at = $3 FROM old WHERE g.id = old.id
+           RETURNING g.id`,
+          [userId, id, now],
+        );
+        return rows[0] && getGoal(id);
+      },
+
+      /** Saves the order of the goals; any not in `ids` go back to being placed by age. */
+      async arrangeGoals(ids: string[]): Promise<void> {
+        await db.query(`UPDATE savings_goals SET position = array_position($2::uuid[], id) WHERE user_id = $1 AND deleted_at IS NULL`, [userId, ids]);
+      },
+
+      async arrangeDeposits(goalId: string, ids: string[]): Promise<void> {
+        await db.query(
+          `UPDATE savings_deposits SET position = array_position($3::uuid[], id) WHERE user_id = $1 AND goal_id = $2 AND deleted_at IS NULL`,
+          [userId, goalId, ids],
+        );
+      },
+
       async listDeposits(goalId: string): Promise<SavingsDeposit[]> {
         const rows = await db.query<SavingsDeposit>(
           `SELECT ${DEP_COLS} FROM savings_deposits
            WHERE user_id = $1 AND goal_id = $2 AND deleted_at IS NULL
-           ORDER BY occurred_on DESC, created_at DESC`,
+           ORDER BY occurred_on DESC, position ASC NULLS FIRST, created_at DESC`,
           [userId, goalId],
         );
         return rows.map(mapDep);
@@ -163,7 +195,7 @@ export class SavingsRepo {
         if (!noteIds.length) return [];
         const rows = await db.query<NoteDeposit>(
           `SELECT d.id, d.goal_id AS "goalId", d.amount, d.occurred_on::text AS "occurredOn",
-             d.note_id AS "noteId", d.note_item_ids AS "noteItemIds", d.created_at AS "createdAt", d.updated_at AS "updatedAt",
+             d.note_id AS "noteId", d.note_item_ids AS "noteItemIds", d.position, d.created_at AS "createdAt", d.updated_at AS "updatedAt",
              g.name AS "goalName", (d.deleted_at IS NOT NULL OR g.deleted_at IS NOT NULL) AS deleted
            FROM savings_deposits d JOIN savings_goals g ON g.id = d.goal_id
            WHERE d.user_id = $1 AND d.note_id = ANY($2::text[])
@@ -188,7 +220,8 @@ export class SavingsRepo {
       async updateDeposit(id: string, p: { amount?: number; occurredOn?: string }, now: Date): Promise<SavingsDeposit | undefined> {
         const rows = await db.query<SavingsDeposit>(
           `UPDATE savings_deposits SET
-             amount = COALESCE($3::bigint, amount), occurred_on = COALESCE($4::date, occurred_on), updated_at = $5
+             amount = COALESCE($3::bigint, amount), occurred_on = COALESCE($4::date, occurred_on), updated_at = $5,
+             position = CASE WHEN COALESCE($4::date, occurred_on) = occurred_on THEN position END
            WHERE user_id = $1 AND id = $2 AND deleted_at IS NULL
            RETURNING ${DEP_COLS}`,
           [userId, id, p.amount ?? null, p.occurredOn ?? null, now],
@@ -202,6 +235,18 @@ export class SavingsRepo {
           [userId, id, now],
         );
         return rows.length > 0;
+      },
+
+      /** Only while its goal is still there. */
+      async restoreDeposit(id: string, now: Date): Promise<SavingsDeposit | undefined> {
+        const rows = await db.query<SavingsDeposit>(
+          `UPDATE savings_deposits SET deleted_at = NULL, updated_at = $3
+           WHERE user_id = $1 AND id = $2 AND deleted_at IS NOT NULL
+             AND EXISTS (SELECT 1 FROM savings_goals g WHERE g.id = goal_id AND g.deleted_at IS NULL)
+           RETURNING ${DEP_COLS}`,
+          [userId, id, now],
+        );
+        return rows[0] && mapDep(rows[0]);
       },
     };
   }

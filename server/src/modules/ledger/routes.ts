@@ -2,14 +2,16 @@ import type { FastifyPluginAsync } from 'fastify';
 import { z } from 'zod';
 import { AppError } from '../../shared/errors.js';
 import { requireUser } from '../../shared/http.js';
-import { addDays, currentMonth, daysBetween, monthRange, type Clock } from '../../shared/time.js';
+import { addDays, currentMonth, daysBetween, type Clock } from '../../shared/time.js';
 import {
   amountSchema,
   entryNameSchema,
   entryTypeSchema,
+  idsSchema,
   isoDateSchema,
   monthSchema,
   parse,
+  UUID_RE,
 } from '../../shared/validation.js';
 import type { LedgerService } from './service.js';
 import type { NewNote } from '../auth/sso.js';
@@ -23,11 +25,6 @@ const noteSchema = z.object({ body: z.string({ error: 'FIELD_INVALID' }).max(10_
 
 /** Longest span one request may list (a leap year). */
 const MAX_RANGE_DAYS = 366;
-
-/** Most entries one copy may take. */
-const MAX_COPY = 1000;
-
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function entryId(params: unknown): string {
   const id = (params as { id?: string }).id ?? '';
@@ -65,7 +62,7 @@ export function ledgerRoutes(deps: { ledger: LedgerService; clock: Clock; notes?
         return { from: q.from, to: q.to, entries };
       }
       const month = q.month ?? currentMonth(clock.now());
-      const entries = await ledger.list(user.id, monthRange(month), q.type || undefined);
+      const entries = await ledger.listMonth(user.id, month, q.type || undefined);
       return { month, entries };
     });
 
@@ -95,12 +92,21 @@ export function ledgerRoutes(deps: { ledger: LedgerService; clock: Clock; notes?
 
     app.post('/entries/copy', async (req, reply) => {
       const { user } = requireUser(req);
-      const invalid = { error: 'FIELD_INVALID' };
-      const body = parse(
-        z.strictObject({ ids: z.array(z.string(invalid).regex(UUID_RE, invalid), invalid).min(1, invalid).max(MAX_COPY, invalid), month: monthSchema }),
-        req.body,
-      );
+      const body = parse(z.strictObject({ ids: idsSchema.min(1, { error: 'FIELD_INVALID' }), month: monthSchema }), req.body);
       return reply.code(201).send({ entries: await ledger.copyToMonth(user.id, body.ids, body.month) });
+    });
+
+    // The whole month's ids in their new order; an empty list goes back to date order.
+    app.put('/entries/order', async (req) => {
+      const { user } = requireUser(req);
+      const body = parse(z.strictObject({ month: monthSchema, ids: idsSchema }), req.body);
+      await ledger.arrange(user.id, body.month, body.ids);
+      return { ok: true };
+    });
+
+    app.post('/entries/:id/restore', async (req) => {
+      const { user } = requireUser(req);
+      return { entry: await ledger.restore(user.id, entryId(req.params)) };
     });
 
     app.patch('/entries/:id', async (req) => {

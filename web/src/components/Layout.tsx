@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth';
 import { api } from '../lib/api';
+import { BrandMark } from './BrandMark';
 import { DemoNotice } from './DemoNotice';
 import { LanguageSwitcher, useErrorText } from './common';
 import { Icon, type IconName } from './Icon';
@@ -51,7 +52,7 @@ function Brand() {
   const { t } = useTranslation();
   return (
     <span className="brand">
-      <span className="brand-mark" aria-hidden="true">฿</span>
+      <BrandMark />
       {t('app.title')}
     </span>
   );
@@ -61,6 +62,15 @@ export function Layout() {
   const { t } = useTranslation();
   const { user, logout, sso, sendsEmail } = useAuth();
   const nav = useNavigate();
+  const tab = (to: string) => {
+    const n = NAV.find((x) => x.to === to)!;
+    return (
+      <NavLink to={n.to} end={n.end}>
+        <Icon name={n.icon} size={24} />
+        {t(n.key)}
+      </NavLink>
+    );
+  };
   const links = (className: string, iconSize: number) => [
     ...NAV.map((n) => (
       <NavLink key={n.to} to={n.to} end={n.end} className={({ isActive }) => (isActive ? `${className} active` : className)}>
@@ -107,6 +117,14 @@ export function Layout() {
         <header className="mobile-top">
           <Brand />
           <LanguageSwitcher />
+          {sso && (
+            <a href={sso.appUrl} className="top-link top-notes" aria-label={t('nav.notes')} title={t('nav.notesTitle')}>
+              <Icon name="notes" size={24} />
+            </a>
+          )}
+          <NavLink to="/settings" className="top-link" aria-label={t('nav.settings')} title={t('nav.settings')}>
+            <Icon name="settings" size={24} />
+          </NavLink>
         </header>
         {!!user?.settings.demo && (
           <div className="container" style={{ paddingBottom: 0 }}>
@@ -125,7 +143,17 @@ export function Layout() {
       </div>
 
       <nav aria-label={t('nav.main')} className="tabbar">
-        {links('', 24)}
+        {tab('/')}
+        {tab('/charts')}
+        {/* Opens the add form on the home page, from any page. */}
+        <Link to="/" state={{ add: true }} className="tab-add">
+          <span className="tab-add-mark">
+            <Icon name="plus" size={28} />
+          </span>
+          {t('nav.add')}
+        </Link>
+        {tab('/savings')}
+        {tab('/sakura')}
       </nav>
     </div>
   );

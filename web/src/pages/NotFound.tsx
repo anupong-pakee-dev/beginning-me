@@ -4,6 +4,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { AuthBackdrop } from '../components/AuthBackdrop';
 import { Blossom } from '../components/Blossom';
 import { LanguageSwitcher } from '../components/common';
+import { BrandMark } from '../components/BrandMark';
 import { Icon } from '../components/Icon';
 import { PetalRain } from '../components/PetalRain';
 import { SiteFooter } from '../components/SiteFooter';
@@ -29,9 +30,7 @@ export function NotFound() {
       <div className="auth-layout">
         <header className="auth-top">
           <Link to="/" className="brand auth-chip">
-            <span className="brand-mark" aria-hidden="true">
-              ฿
-            </span>
+            <BrandMark />
             {t('app.title')}
           </Link>
           <LanguageSwitcher />

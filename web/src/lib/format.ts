@@ -23,6 +23,9 @@ function fmt(locale: Locale, opts: Intl.DateTimeFormatOptions, iso: string) {
 export const formatDate = (iso: string, locale: Locale) =>
   fmt(locale, { day: 'numeric', month: 'short', year: 'numeric' }, iso);
 
+/** 'พฤ. 24 ธ.ค.' | 'Thu, 24 Dec': a day inside a month that is already named. */
+export const formatDay = (iso: string, locale: Locale) => fmt(locale, { weekday: 'short', day: 'numeric', month: 'short' }, iso);
+
 /** 'ธันวาคม 2569' | 'December 2026' */
 export const formatMonthTitle = (month: string, locale: Locale) => fmt(locale, { month: 'long', year: 'numeric' }, month);
 
@@ -47,6 +50,12 @@ export function formatMoney(satang: number, locale: Locale): string {
     currency: 'THB',
     currencyDisplay: 'narrowSymbol',
   }).format(satang / 100);
+}
+
+/** Like formatMoney, but whole baht without decimals: '฿65', '฿65.50'. For chips and buttons. */
+export function formatMoneyShort(satang: number, locale: Locale): string {
+  const s = formatMoney(satang, locale);
+  return satang % 100 === 0 ? s.replace(/\.00$/, '') : s;
 }
 
 export const AMOUNT_MAX_SATANG = 99_999_999_999;

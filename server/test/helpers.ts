@@ -61,7 +61,7 @@ export class Agent {
     public lang = 'th',
   ) {}
 
-  async req(method: 'GET' | 'POST' | 'PATCH' | 'DELETE', url: string, body?: unknown, opts: { csrf?: boolean } = {}) {
+  async req(method: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE', url: string, body?: unknown, opts: { csrf?: boolean } = {}) {
     const headers: Record<string, string> = { 'accept-language': this.lang };
     if (opts.csrf !== false) headers['x-csrf-token'] = this.jar.csrf_token;
     const res = await this.app.inject({ method, url: `/api/v1${url}`, payload: body as object, cookies: this.jar, headers });

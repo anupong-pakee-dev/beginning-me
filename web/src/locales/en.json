@@ -11,7 +11,8 @@
     "sakura": "Sakura",
     "savings": "Savings",
     "notes": "Notes",
-    "notesTitle": "Go to the note_me notes app (same account)"
+    "notesTitle": "Go to the note_me notes app (same account)",
+    "add": "Add"
   },
   "lang": {
     "label": "Language",
@@ -113,32 +114,42 @@
     "expense": "Expenses",
     "balance": "Balance",
     "negative": "Negative",
-    "incomeList": "Income",
-    "expenseList": "Expenses",
     "emptyIncome": "No income this month yet",
     "emptyExpense": "No expenses this month yet",
-    "add": "+ Add entry",
     "edit": "Edit",
     "delete": "Delete",
-    "confirmDelete": "“{{name}}” will be deleted. This can't be undone.",
-    "editLabel": "Edit {{name}}",
-    "deleteLabel": "Delete {{name}}",
+    "confirmDelete": "“{{name}}” will be removed from this month's entries.",
     "count_one": "{{count}} entry",
     "count_other": "{{count}} entries",
-    "kept": "{{pct}}% of income left",
     "thisMonth": "Back to this month",
     "monthNav": "Choose month",
     "filter": "Entry type",
     "all": "All",
     "emptyAll": "No entries this month yet",
-    "noteLabel": "Open the note for {{name}}"
+    "noteLabel": "Open the note for {{name}}",
+    "undo": "Undo",
+    "availableNow": "Left to spend this month",
+    "overspent": "Spent more than income by",
+    "perDay_one": "{{amount}} for the last day of the month",
+    "perDay_other": "{{amount}} a day for the {{count}} days left",
+    "spentPct": "{{pct}}% of income spent",
+    "filterHint": "Press Income or Expenses to see only those entries",
+    "listAll": "This month's entries",
+    "listOf": "{{month}} entries",
+    "onlyIncome": "Income only",
+    "onlyExpense": "Expenses only",
+    "showAll": "Show all",
+    "tapHint": "Press an entry to edit or delete it",
+    "more": "Copy, export and order",
+    "daySpent": "Spent {{amount}}",
+    "dayGot": "Received {{amount}}"
   },
   "entry": {
     "addTitle": "Add entry",
     "editTitle": "Edit entry",
     "type": "Type",
     "name": "Name",
-    "namePlaceholder": "e.g. Salary, Rent",
+    "namePlaceholder": "e.g. Lunch, Rent",
     "amount": "Amount (THB)",
     "amountPlaceholder": "e.g. 1500 or 1,500.50",
     "date": "Date",
@@ -151,7 +162,15 @@
     "noteBody": "Note details (optional)",
     "noteBodyPlaceholder": "e.g. shop, warranty, why you paid",
     "noteHint": "The note is titled with this entry's name; open or add to it in note_me",
-    "openNote": "Open the note in note_me"
+    "openNote": "Open the note in note_me",
+    "frequent": "Often used",
+    "frequentHint": "Often used: tap to note again",
+    "otherDate": "Other day",
+    "saveAmount": "Save {{amount}}",
+    "saveEdit": "Save changes",
+    "needAmount": "Enter an amount first",
+    "needName": "Choose or type a name",
+    "keypad": "Number keypad"
   },
   "calc": {
     "title": "Calculator",
@@ -374,7 +393,9 @@
         "title": "How we use it",
         "items": [
           "To show summaries, charts and the sakura tree from your own entries",
-          "To send email verification and password-reset links when you ask for them",
+          {
+            "off": "To send email verification and password-reset links when you ask for them"
+          },
           "To prevent abuse, for example by limiting repeated sign-in attempts",
           "The app has no ads and uses no third-party tracking or analytics"
         ]
@@ -390,7 +411,9 @@
       {
         "title": "Sharing",
         "items": [
-          "Verification and password-reset emails may be sent through an email delivery provider, which receives only your address and that email",
+          {
+            "off": "Verification and password-reset emails may be sent through an email delivery provider, which receives only your address and that email"
+          },
           "Your financial data is not shared with anyone else"
         ]
       },
@@ -403,6 +426,7 @@
         ]
       }
     ],
+    "notYet": "(not available yet: the app does not send email for now)",
     "contactTitle": "Contact",
     "contactText": "For questions or to delete your account, contact",
     "contactNone": "For questions or to delete your account, contact the developer, {{owner}}."
@@ -430,7 +454,11 @@
     "depositAdded": "Saved {{amount}} into “{{name}}”",
     "depositUpdated": "Changed the deposit to {{amount}}",
     "depositDeleted": "Deleted the {{amount}} deposit",
-    "todoMade": "Made the monthly to-do list for “{{name}}” in note_me"
+    "todoMade": "Made the monthly to-do list for “{{name}}” in note_me",
+    "entryRestored": "Restored “{{name}}”",
+    "restoreFailed": "Could not restore",
+    "arrangeFailed": "Could not save the order",
+    "goalRestored": "Restored “{{name}}”"
   },
   "notFound": {
     "title": "Page not found",
@@ -453,6 +481,7 @@
     "content": "What to include",
     "withNames": "Names + amounts",
     "amountsOnly": "Amounts only",
+    "summaryOnly": "Summary only",
     "preview": "Preview",
     "submit": "Download",
     "working": "Making the file…",
@@ -466,7 +495,11 @@
     "date": "Date",
     "name": "Name",
     "total": "Total",
-    "baht": "THB"
+    "baht": "THB",
+    "totals": "Totals and balance",
+    "totalsMonthly": "For each month",
+    "totalsAll": "For the whole range",
+    "monthlyTitle": "Monthly summary"
   },
   "copy": {
     "open": "Copy last month",
@@ -483,5 +516,15 @@
     "submit": "Copy ({{n}})",
     "working": "Copying…",
     "done": "Entries copied to {{to}}: {{n}}"
+  },
+  "arrange": {
+    "hint": "Drag to arrange within the day, or to the bottom of the screen to delete",
+    "handle": "Arrange {{name}}: drag, or press the up/down arrows. Press Delete to delete",
+    "byDate": "Reset order",
+    "bin": "Drag here to delete",
+    "release": "Release to delete",
+    "moved": "Moved {{name}} to {{n}} of {{total}}",
+    "grip": "Drag to arrange, or to the bottom of the screen to delete",
+    "hintGoals": "Drag to arrange your goals, or to the bottom of the screen to delete"
   }
 }

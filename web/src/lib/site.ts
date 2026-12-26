@@ -7,5 +7,5 @@ export const SITE = {
   /** Shown as a "Contact" link and on the privacy page when set. Leave empty to hide. */
   contactEmail: '',
   /** Date the privacy page was last changed (CE ISO). */
-  privacyUpdated: '2026-12-09',
+  privacyUpdated: '2026-12-26',
 };

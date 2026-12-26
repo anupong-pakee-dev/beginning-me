@@ -13,12 +13,14 @@ export interface Entry {
   /** The to-do item in that note the entry was made from, if any. */
   /** The to-do items of that note this came from (one ticked item, or a ticked total). */
   noteItemIds: string[];
+  /** Place in its month's list when arranged by hand; null = by date. */
+  position: number | null;
   createdAt: string;
   updatedAt: string;
 }
 
 const COLS = `id, type, name, amount, occurred_on::text AS "occurredOn", note_id AS "noteId",
-  note_item_ids AS "noteItemIds", created_at AS "createdAt", updated_at AS "updatedAt"`;
+  note_item_ids AS "noteItemIds", position, created_at AS "createdAt", updated_at AS "updatedAt"`;
 
 function map(r: Entry): Entry {
   return {
@@ -39,12 +41,16 @@ export class LedgerRepo {
   forUser(userId: string) {
     const db = this.db;
     return {
-      async list(range: { from: string; to: string }, type?: EntryType): Promise<Entry[]> {
+      /**
+       * Newest first. `arranged` puts the order made by hand first (only meaningful within one month);
+       * entries added since then come before it, so they are easy to spot.
+       */
+      async list(range: { from: string; to: string }, type?: EntryType, arranged = false): Promise<Entry[]> {
         const rows = await db.query<Entry>(
           `SELECT ${COLS} FROM entries
            WHERE user_id = $1 AND deleted_at IS NULL AND occurred_on >= $2 AND occurred_on < $3
              AND ($4::text IS NULL OR type = $4::text)
-           ORDER BY occurred_on DESC, created_at DESC`,
+           ORDER BY ${arranged ? 'position ASC NULLS FIRST, ' : ''}occurred_on DESC, created_at DESC`,
           [userId, range.from, range.to, type ?? null],
         );
         return rows.map(map);
@@ -91,6 +97,15 @@ export class LedgerRepo {
         return rows.map(map);
       },
 
+      /** Saves the order of a month's entries; any not in `ids` go back to being placed by date. */
+      async arrange(range: { from: string; to: string }, ids: string[]): Promise<void> {
+        await db.query(
+          `UPDATE entries SET position = array_position($4::uuid[], id)
+           WHERE user_id = $1 AND deleted_at IS NULL AND occurred_on >= $2 AND occurred_on < $3`,
+          [userId, range.from, range.to, ids],
+        );
+      },
+
       /** Attaches a note to an entry that has none yet. */
       async attachNote(id: string, noteId: string, now: Date): Promise<Entry | undefined> {
         const rows = await db.query<Entry>(
@@ -124,6 +139,8 @@ export class LedgerRepo {
           `UPDATE entries SET
              type = COALESCE($3, type), name = COALESCE($4, name),
              amount = COALESCE($5::bigint, amount), occurred_on = COALESCE($6::date, occurred_on),
+             -- A place in one month's list means nothing in another month.
+             position = CASE WHEN date_trunc('month', COALESCE($6::date, occurred_on)) = date_trunc('month', occurred_on) THEN position END,
              updated_at = $7
            WHERE user_id = $1 AND id = $2 AND deleted_at IS NULL
            RETURNING ${COLS}`,
@@ -132,13 +149,23 @@ export class LedgerRepo {
         return rows[0] && map(rows[0]);
       },
 
-      /** Soft delete: keeps the row so a future "trash" feature can restore it. */
+      /** Soft delete: keeps the row so it can be restored. */
       async softDelete(id: string, now: Date): Promise<boolean> {
         const rows = await db.query(
           `UPDATE entries SET deleted_at = $3 WHERE user_id = $1 AND id = $2 AND deleted_at IS NULL RETURNING id`,
           [userId, id, now],
         );
         return rows.length > 0;
+      },
+
+      async restore(id: string, now: Date): Promise<Entry | undefined> {
+        const rows = await db.query<Entry>(
+          `UPDATE entries SET deleted_at = NULL, updated_at = $3
+           WHERE user_id = $1 AND id = $2 AND deleted_at IS NOT NULL
+           RETURNING ${COLS}`,
+          [userId, id, now],
+        );
+        return rows[0] && map(rows[0]);
       },
 
       /** Totals per month and type for [from, to). */

@@ -1,6 +1,6 @@
 import { AppError } from '../../shared/errors.js';
 import type { EventBus } from '../../shared/events.js';
-import { todayInBangkok, type Clock } from '../../shared/time.js';
+import { monthRange, todayInBangkok, type Clock } from '../../shared/time.js';
 import type { Entry, EntryType, LedgerRepo } from './repo.js';
 
 export interface MonthTotals {
@@ -14,6 +14,16 @@ export class LedgerService {
 
   list(userId: string, range: { from: string; to: string }, type?: EntryType): Promise<Entry[]> {
     return this.d.repo.forUser(userId).list(range, type);
+  }
+
+  /** One month in the order the person sees it: arranged by hand if they did, otherwise by date. */
+  listMonth(userId: string, month: string, type?: EntryType): Promise<Entry[]> {
+    return this.d.repo.forUser(userId).list(monthRange(month), type, true);
+  }
+
+  /** Keeps this order for the month; no ids puts it back in date order. */
+  arrange(userId: string, month: string, ids: string[]): Promise<void> {
+    return this.d.repo.forUser(userId).arrange(monthRange(month), ids);
   }
 
   async create(
@@ -77,6 +87,14 @@ export class LedgerService {
     const ok = await this.d.repo.forUser(userId).softDelete(id, this.d.clock.now());
     if (!ok) throw new AppError('NOT_FOUND');
     await this.d.events.emit('entry.deleted', { userId, entryId: id });
+  }
+
+  /** Undoes a delete: the entry comes back as it was, in the same place. */
+  async restore(userId: string, id: string): Promise<Entry> {
+    const entry = await this.d.repo.forUser(userId).restore(id, this.d.clock.now());
+    if (!entry) throw new AppError('NOT_FOUND');
+    await this.created(userId, entry);
+    return entry;
   }
 
   /** Public interface for the reports module: income/expense totals per month in [from, to). */

@@ -26,6 +26,11 @@ export const passwordSchema = z
   .min(PASSWORD_MIN, { error: 'FIELD_PASSWORD_MIN' })
   .max(PASSWORD_MAX, { error: 'FIELD_TOO_LONG' });
 
+const invalid = { error: 'FIELD_INVALID' };
+export const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/** Ids to copy or arrange in one request. */
+export const idsSchema = z.array(z.string(invalid).regex(UUID_RE, invalid), invalid).max(1000, invalid);
+
 export const localeSchema = z.enum(LOCALES, { error: 'FIELD_LOCALE' });
 export const entryTypeSchema = z.enum(['income', 'expense'], { error: 'FIELD_TYPE' });
 export const entryNameSchema = z

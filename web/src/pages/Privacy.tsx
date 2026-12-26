@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../auth';
 import { LanguageSwitcher } from '../components/common';
+import { BrandMark } from '../components/BrandMark';
 import { Icon } from '../components/Icon';
 import { SiteFooter } from '../components/SiteFooter';
 import { useLocale } from '../i18n';
@@ -10,7 +11,8 @@ import { SITE } from '../lib/site';
 
 interface Section {
   title: string;
-  items: string[];
+  /** `off` is something the app doesn't do yet: shown struck through. */
+  items: (string | { off: string })[];
 }
 
 /** Public page: readable whether or not the visitor is signed in. */
@@ -24,9 +26,7 @@ export function Privacy() {
     <div className="doc-page">
       <header className="doc-top">
         <Link to={user ? '/' : '/login'} className="brand">
-          <span className="brand-mark" aria-hidden="true">
-            ฿
-          </span>
+          <BrandMark />
           {t('app.title')}
         </Link>
         <LanguageSwitcher />
@@ -44,9 +44,15 @@ export function Privacy() {
             <section key={s.title}>
               <h2>{s.title}</h2>
               <ul>
-                {s.items.map((it) => (
-                  <li key={it}>{it}</li>
-                ))}
+                {s.items.map((it) =>
+                  typeof it === 'string' ? (
+                    <li key={it}>{it}</li>
+                  ) : (
+                    <li key={it.off} className="muted">
+                      <del>{it.off}</del> {t('privacy.notYet')}
+                    </li>
+                  ),
+                )}
               </ul>
             </section>
           ))}

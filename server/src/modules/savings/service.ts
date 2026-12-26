@@ -82,6 +82,30 @@ export class SavingsService {
     if (!(await this.d.repo.forUser(userId).softDeleteGoal(id, this.d.clock.now()))) throw new AppError('NOT_FOUND');
   }
 
+  /** Undoes a delete, deposits included. */
+  async restoreGoal(userId: string, id: string): Promise<GoalView> {
+    const goal = await this.d.repo.forUser(userId).restoreGoal(id, this.d.clock.now());
+    if (!goal) throw new AppError('NOT_FOUND');
+    return this.view(goal);
+  }
+
+  /** Keeps this order of goals; no ids puts them back by age. */
+  arrangeGoals(userId: string, ids: string[]): Promise<void> {
+    return this.d.repo.forUser(userId).arrangeGoals(ids);
+  }
+
+  /** Keeps this order of a goal's deposits within each day; no ids puts them back by time added. */
+  arrangeDeposits(userId: string, goalId: string, ids: string[]): Promise<void> {
+    return this.d.repo.forUser(userId).arrangeDeposits(goalId, ids);
+  }
+
+  async restoreDeposit(userId: string, id: string): Promise<{ deposit: SavingsDeposit; goal: GoalView }> {
+    const repo = this.d.repo.forUser(userId);
+    const deposit = await repo.restoreDeposit(id, this.d.clock.now());
+    if (!deposit) throw new AppError('NOT_FOUND');
+    return { deposit, goal: this.view((await repo.getGoal(deposit.goalId))!) };
+  }
+
   async deposits(userId: string, goalId: string): Promise<{ goal: GoalView; deposits: SavingsDeposit[] }> {
     const repo = this.d.repo.forUser(userId);
     const goal = await repo.getGoal(goalId);

@@ -33,6 +33,8 @@ export interface Entry {
   occurredOn: string;
   /** The note_me note attached to this entry. */
   noteId: string | null;
+  /** Place in its month's list when arranged by hand; null = by date. */
+  position: number | null;
 }
 
 /** Where a note_me note opens (the note_me app keeps the note in its own hash route). */
@@ -58,6 +60,8 @@ export interface SavingsGoal {
   plan: MonthlyPlan | null;
   /** The monthly to-do list made for this goal in note_me. */
   noteId: string | null;
+  /** Place among the goals when arranged by hand; null = by age. */
+  position: number | null;
 }
 
 export interface SavingsDeposit {
@@ -67,6 +71,8 @@ export interface SavingsDeposit {
   occurredOn: string;
   /** The note_me note this deposit was made from. */
   noteId: string | null;
+  /** Place within its day when arranged by hand; null = by time added. */
+  position: number | null;
 }
 
 export interface SavingsOverview {
@@ -165,6 +171,9 @@ export const api = {
   /** Copies entries into `month`, keeping the day of the month. All or nothing. */
   copyEntries: (ids: string[], month: string) => request<{ entries: Entry[] }>('POST', '/entries/copy', { ids, month }),
   deleteEntry: (id: string) => request<{ ok: true }>('DELETE', `/entries/${id}`),
+  restoreEntry: (id: string) => request<{ entry: Entry }>('POST', `/entries/${id}/restore`, {}),
+  /** The month's entries in their new order; no ids = back to date order. */
+  arrangeEntries: (month: string, ids: string[]) => request<{ ok: true }>('PUT', '/entries/order', { month, ids }),
   // reports
   summary: (month: string) => request<MonthSummary>('GET', `/reports/summary?month=${month}`),
   monthly: (months: 6 | 12) => request<{ months: MonthSummary[] }>('GET', `/reports/monthly?months=${months}`),
@@ -174,6 +183,10 @@ export const api = {
   updateGoal: (id: string, b: Partial<{ name: string; target_amount: number; target_month: string | null }>) =>
     request<{ goal: SavingsGoal }>('PATCH', `/savings/goals/${id}`, b),
   deleteGoal: (id: string) => request<{ ok: true }>('DELETE', `/savings/goals/${id}`),
+  /** Brings the goal back with its deposits. */
+  restoreGoal: (id: string) => request<{ goal: SavingsGoal }>('POST', `/savings/goals/${id}/restore`, {}),
+  /** The goals in their new order; no ids = back to the original order. */
+  arrangeGoals: (ids: string[]) => request<{ ok: true }>('PUT', '/savings/goals/order', { ids }),
   /** Makes the goal's monthly plan into a to-do list in note_me. */
   goalTodo: (goalId: string) => request<{ goal: SavingsGoal }>('POST', `/savings/goals/${goalId}/todo`, {}),
   deposits: (goalId: string) =>
@@ -183,4 +196,6 @@ export const api = {
   updateDeposit: (id: string, b: Partial<{ amount: number; occurred_on: string }>) =>
     request<{ deposit: SavingsDeposit; goal: SavingsGoal }>('PATCH', `/savings/deposits/${id}`, b),
   deleteDeposit: (id: string) => request<{ ok: true }>('DELETE', `/savings/deposits/${id}`),
+  restoreDeposit: (id: string) => request<{ deposit: SavingsDeposit; goal: SavingsGoal }>('POST', `/savings/deposits/${id}/restore`, {}),
+  arrangeDeposits: (goalId: string, ids: string[]) => request<{ ok: true }>('PUT', `/savings/goals/${goalId}/deposits/order`, { ids }),
 };

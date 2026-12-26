@@ -4,6 +4,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../auth';
 import { Alert, Field, LanguageSwitcher, useErrorText, useSubmit } from '../components/common';
 import { AuthBackdrop } from '../components/AuthBackdrop';
+import { BrandMark } from '../components/BrandMark';
 import { Icon } from '../components/Icon';
 import { PetalRain } from '../components/PetalRain';
 import { SiteFooter } from '../components/SiteFooter';
@@ -20,9 +21,7 @@ function AuthShell({ title, subtitle, children, seed }: { title: string; subtitl
       <div className="auth-layout">
         <header className="auth-top">
           <span className="brand auth-chip">
-            <span className="brand-mark" aria-hidden="true">
-              ฿
-            </span>
+            <BrandMark />
             {t('app.title')}
           </span>
           <LanguageSwitcher />

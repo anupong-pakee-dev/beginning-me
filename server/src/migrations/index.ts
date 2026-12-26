@@ -174,4 +174,26 @@ export const migrations: Migration[] = [
       DROP TABLE IF EXISTS rate_limits;
     `,
   },
+  {
+    id: '008_entry_position',
+    up: `
+      -- Place in the month's list once the person has arranged it by hand; null = by date.
+      ALTER TABLE entries ADD COLUMN position integer;
+    `,
+    down: `
+      ALTER TABLE entries DROP COLUMN IF EXISTS position;
+    `,
+  },
+  {
+    id: '009_savings_position',
+    up: `
+      -- Order made by hand: goals among themselves, deposits within their day; null = by date.
+      ALTER TABLE savings_goals ADD COLUMN position integer;
+      ALTER TABLE savings_deposits ADD COLUMN position integer;
+    `,
+    down: `
+      ALTER TABLE savings_deposits DROP COLUMN IF EXISTS position;
+      ALTER TABLE savings_goals DROP COLUMN IF EXISTS position;
+    `,
+  },
 ];

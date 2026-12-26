@@ -4,7 +4,7 @@ import { useLocale } from '../i18n';
 import { api, type Entry } from '../lib/api';
 import { download, makeFiles, type ExportFormat } from '../lib/export';
 import { layoutReport } from '../lib/export/draw';
-import { buildReport, MAX_RANGE_DAYS, monthBounds, rangeDays, type ExportOptions } from '../lib/export/report';
+import { buildReport, MAX_RANGE_DAYS, monthBounds, rangeDays, spansMonths, type ExportOptions } from '../lib/export/report';
 import { formatMonthTitle } from '../lib/format';
 import { notify } from '../lib/notify';
 import { Alert, useErrorText } from './common';
@@ -39,7 +39,8 @@ export function ExportDialog({ month, defaultType, onClose }: { month: string; d
   const [period, setPeriod] = useState<'month' | 'custom'>('month');
   const [custom, setCustom] = useState(() => monthBounds(month));
   const [type, setType] = useState(defaultType);
-  const [content, setContent] = useState<'names' | 'amounts'>('names');
+  const [content, setContent] = useState<'names' | 'amounts' | 'summary'>('names');
+  const [totals, setTotals] = useState<ExportOptions['totals']>('monthly');
   const [loaded, setLoaded] = useState<{ key: string; entries: Entry[] } | null>(null);
   const [err, setErr] = useState<unknown>(null);
   const [attempt, setAttempt] = useState(0);
@@ -74,7 +75,7 @@ export function ExportDialog({ month, defaultType, onClose }: { month: string; d
     const count = entries.filter((e) => type === 'all' || e.type === type).length;
     return buildReport(
       entries,
-      { from, to, type, withNames: content === 'names' },
+      { from, to, type, withNames: content === 'names', summaryOnly: content === 'summary', totals },
       {
         title: type === 'all' ? t('export.reportTitle') : t(`dashboard.${type}`),
         date: t('export.date'),
@@ -83,13 +84,16 @@ export function ExportDialog({ month, defaultType, onClose }: { month: string; d
         expense: t('dashboard.expense'),
         balance: t('dashboard.balance'),
         total: t('export.total'),
+        month: t('date.month'),
+        period: t('export.period'),
+        monthly: t('export.monthlyTitle'),
         baht: t('export.baht'),
         app: t('app.title'),
         count: t('dashboard.count', { count }),
       },
       locale,
     );
-  }, [entries, from, to, type, content, locale, t]);
+  }, [entries, from, to, type, content, totals, locale, t]);
   const hasRows = !!report?.rows.length;
   const layout = useMemo(() => (report?.rows.length ? layoutReport(report, format === 'pdf' ? 'a4' : 'image') : null), [report, format]);
 
@@ -169,8 +173,23 @@ export function ExportDialog({ month, defaultType, onClose }: { month: string; d
           options={[
             ['names', t('export.withNames')],
             ['amounts', t('export.amountsOnly')],
+            ['summary', t('export.summaryOnly')],
           ]}
         />
+
+        {/* Within one month the two are the same, so there is nothing to choose. */}
+        {!rangeErr && spansMonths(from, to) && (
+          <Choice
+            name="export-totals"
+            label={t('export.totals')}
+            value={totals}
+            onChange={setTotals}
+            options={[
+              ['monthly', t('export.totalsMonthly')],
+              ['all', t('export.totalsAll')],
+            ]}
+          />
+        )}
 
         {rangeErr ? (
           <Alert>{rangeErr}</Alert>

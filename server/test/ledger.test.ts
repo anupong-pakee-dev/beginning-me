@@ -134,6 +134,55 @@ describe('ledger & reports', () => {
     expect((await a.get('/reports/monthly?months=7')).status).toBe(400);
   });
 
+  describe('arranging and restoring', () => {
+    const names = async (a: Agent, q = 'month=2026-12') => (await a.get(`/entries?${q}`)).body.entries.map((e: { name: string }) => e.name);
+    const add = async (a: Agent, name: string, day: string) =>
+      (await a.post('/entries', { type: 'expense', name, amount: 100, occurred_on: day })).body.entry.id as string;
+
+    it('keeps the order made by hand, new entries first, and can go back to dates', async () => {
+      const a = await registered(ctx.app);
+      const [x, y, z] = [await add(a, 'x', '2026-12-01'), await add(a, 'y', '2026-12-02'), await add(a, 'z', '2026-12-03')];
+      expect(await names(a)).toEqual(['z', 'y', 'x']);
+      expect((await a.req('PUT', '/entries/order', { month: '2026-12', ids: [x, z, y] })).status).toBe(200);
+      expect(await names(a)).toEqual(['x', 'z', 'y']);
+      expect(await names(a, 'from=2026-12-01&to=2026-12-31')).toEqual(['z', 'y', 'x']); // exports stay by date
+
+      await add(a, 'new', '2026-12-01');
+      expect(await names(a)).toEqual(['new', 'x', 'z', 'y']);
+
+      await a.patch(`/entries/${x}`, { amount: 200 });
+      expect(await names(a)).toEqual(['new', 'x', 'z', 'y']);
+      expect((await a.patch(`/entries/${x}`, { occurred_on: '2027-01-05' })).body.entry.position).toBeNull();
+
+      await a.req('PUT', '/entries/order', { month: '2026-12', ids: [] });
+      expect(await names(a)).toEqual(['z', 'y', 'new']);
+    });
+
+    it('restores a deleted entry to its place', async () => {
+      const a = await registered(ctx.app);
+      const [x, y, z] = [await add(a, 'x', '2026-12-01'), await add(a, 'y', '2026-12-02'), await add(a, 'z', '2026-12-03')];
+      await a.req('PUT', '/entries/order', { month: '2026-12', ids: [y, x, z] });
+      await a.del(`/entries/${x}`);
+      expect(await names(a)).toEqual(['y', 'z']);
+      expect((await a.post(`/entries/${x}/restore`)).status).toBe(200);
+      expect(await names(a)).toEqual(['y', 'x', 'z']);
+      expect((await a.get('/reports/summary?month=2026-12')).body.expense).toBe(300);
+      expect((await a.post(`/entries/${x}/restore`)).status).toBe(404); // not deleted any more
+    });
+
+    it("never touches someone else's entries, and checks the ids", async () => {
+      const a = await registered(ctx.app, 'a@example.com');
+      const b = await registered(ctx.app, 'b@example.com');
+      const [x, y] = [await add(a, 'x', '2026-12-01'), await add(a, 'y', '2026-12-02')];
+      await b.req('PUT', '/entries/order', { month: '2026-12', ids: [x, y] });
+      expect(await names(a)).toEqual(['y', 'x']);
+      await a.del(`/entries/${x}`);
+      expect((await b.post(`/entries/${x}/restore`)).status).toBe(404);
+      expect(await names(a)).toEqual(['y']);
+      expect((await a.req('PUT', '/entries/order', { month: '2026-12', ids: ['nope'] })).status).toBe(400);
+    });
+  });
+
   it('validates input with field codes', async () => {
     const a = await registered(ctx.app);
     const cases: [object, string, string][] = [

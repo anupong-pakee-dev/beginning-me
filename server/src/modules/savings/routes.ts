@@ -2,7 +2,7 @@ import type { FastifyPluginAsync } from 'fastify';
 import { z } from 'zod';
 import { AppError } from '../../shared/errors.js';
 import { requireUser } from '../../shared/http.js';
-import { amountSchema, entryNameSchema, isoDateSchema, monthSchema, parse } from '../../shared/validation.js';
+import { amountSchema, entryNameSchema, idsSchema, isoDateSchema, monthSchema, parse, UUID_RE } from '../../shared/validation.js';
 import type { SavingsService } from './service.js';
 import type { NotesGateway } from '../ledger/routes.js';
 import type { Locale } from '../../shared/i18n.js';
@@ -18,8 +18,6 @@ export function todoItemText(locale: Locale, month: string, amount: number): str
   const baht = `฿${(amount / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   return locale === 'th' ? `ออม ${when} · ${baht}` : `Save ${when} · ${baht}`;
 }
-
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function idParam(params: unknown): string {
   const id = (params as { id?: string }).id ?? '';
@@ -86,6 +84,30 @@ export function savingsRoutes(deps: { savings: SavingsService; notes?: NotesGate
       const { user } = requireUser(req);
       await savings.removeGoal(user.id, idParam(req.params));
       return { ok: true };
+    });
+
+    // All goals in their new order; an empty list goes back to the original order.
+    app.put('/goals/order', async (req) => {
+      const { user } = requireUser(req);
+      await savings.arrangeGoals(user.id, parse(z.strictObject({ ids: idsSchema }), req.body).ids);
+      return { ok: true };
+    });
+
+    app.post('/goals/:id/restore', async (req) => {
+      const { user } = requireUser(req);
+      return { goal: await savings.restoreGoal(user.id, idParam(req.params)) };
+    });
+
+    app.put('/goals/:id/deposits/order', async (req) => {
+      const { user } = requireUser(req);
+      const id = idParam(req.params);
+      await savings.arrangeDeposits(user.id, id, parse(z.strictObject({ ids: idsSchema }), req.body).ids);
+      return { ok: true };
+    });
+
+    app.post('/deposits/:id/restore', async (req) => {
+      const { user } = requireUser(req);
+      return savings.restoreDeposit(user.id, idParam(req.params));
     });
 
     app.get('/goals/:id/deposits', async (req) => {

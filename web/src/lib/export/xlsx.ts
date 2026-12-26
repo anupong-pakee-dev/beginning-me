@@ -1,6 +1,6 @@
 import type { Report } from './report';
 
-// A small .xlsx writer: one styled sheet in an uncompressed zip. Enough for the ledger table,
+// A small .xlsx writer: styled sheets in an uncompressed zip. Enough for the ledger table,
 // and it saves shipping a spreadsheet library to every phone.
 
 const enc = new TextEncoder();
@@ -72,7 +72,7 @@ const esc = (s: string) =>
 export const excelDate = (iso: string) => Date.parse(iso) / 86_400_000 + 25_569;
 
 // Indexes into cellXfs below.
-const S = { text: 0, title: 1, muted: 2, head: 3, headRight: 4, date: 5, money: 6, total: 7, totalMoney: 8, wrap: 9 };
+const S = { text: 0, title: 1, muted: 2, head: 3, headRight: 4, date: 5, money: 6, total: 7, totalMoney: 8, wrap: 9, section: 10 };
 
 function styles(thai: boolean) {
   // 0x07 = Thai Buddhist calendar, so Excel shows พ.ศ. while the cell stays a real date.
@@ -81,7 +81,7 @@ function styles(thai: boolean) {
     `<xf numFmtId="${fmt}" fontId="${font}" fillId="${fill}" borderId="${border}" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1"${align ? ` applyAlignment="1"><alignment ${align}/></xf>` : '/>'}`;
   const font = (more: string, size = 11) => `<font>${more.includes('<b/>') ? '<b/>' : ''}<sz val="${size}"/>${more.replace('<b/>', '')}<name val="Tahoma"/><family val="2"/></font>`;
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="2"><numFmt numFmtId="164" formatCode="${esc(date)}"/><numFmt numFmtId="165" formatCode="#,##0.00;[Red]\\-#,##0.00"/></numFmts><fonts count="4">${font('')}${font('<b/><color rgb="FFBE185D"/>', 15)}${font('<color rgb="FF765C69"/>')}${font('<b/>')}</fonts><fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFCD5E4"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFDF0F5"/></patternFill></fill></fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left/><right/><top/><bottom style="thin"><color rgb="FFF2DDE6"/></bottom><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="10">${[
+<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="2"><numFmt numFmtId="164" formatCode="${esc(date)}"/><numFmt numFmtId="165" formatCode="#,##0.00;[Red]\\-#,##0.00"/></numFmts><fonts count="5">${font('')}${font('<b/><color rgb="FFBE185D"/>', 15)}${font('<color rgb="FF765C69"/>')}${font('<b/>')}${font('<b/><color rgb="FFBE185D"/>', 12)}</fonts><fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFCD5E4"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFDF0F5"/></patternFill></fill></fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left/><right/><top/><bottom style="thin"><color rgb="FFF2DDE6"/></bottom><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="11">${[
     xf(0, 0, 0),
     xf(1, 0, 0),
     xf(2, 0, 0),
@@ -92,6 +92,7 @@ function styles(thai: boolean) {
     xf(3, 3, 1),
     xf(3, 3, 1, 165),
     xf(0, 0, 1, 0, 'vertical="top" wrapText="1"'),
+    xf(4, 0, 0, 0, 'vertical="center"'),
   ].join('')}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
 }
 
@@ -111,38 +112,75 @@ export function reportToXlsx(r: Report): Uint8Array<ArrayBuffer> {
       .map((a, i) => text(firstAmount + i, HEAD, `${l[a]} (${l.baht})`, S.headRight))
       .join('')}</row>`,
   ];
-  r.rows.forEach((x, i) => {
-    const n = HEAD + 1 + i;
+  const gap = r.withNames ? (n: number) => blank(1, n, S.total) : () => '';
+  const [ca, cb] = [col(firstAmount), col(firstAmount + 1)];
+  // One block for everything, or a block with its own totals for each month that has entries.
+  const blocks = r.months?.filter((m) => m.rows.length) ?? [{ label: null, rows: r.rows, income: r.income, expense: r.expense }];
+  /** Row of each block's totals, for the summary sheet to point at. */
+  const totalRow = new Map<string | null, number>();
+  let n = HEAD;
+  for (const block of blocks) {
+    if (block.label !== null) {
+      n++;
+      rows.push(`<row r="${n}" ht="20" customHeight="1">${text(0, n, block.label, S.section)}</row>`);
+    }
+    const first = n + 1;
+    for (const x of block.rows) {
+      n++;
+      rows.push(
+        `<row r="${n}">${num(0, n, excelDate(x.date), S.date)}${x.name === null ? '' : text(1, n, x.name, S.wrap)}${r.amounts
+          .map((a, k) => {
+            const v = x[a];
+            return v === null ? blank(firstAmount + k, n, S.money) : num(firstAmount + k, n, v / 100, S.money);
+          })
+          .join('')}</row>`,
+      );
+    }
+    const last = n;
+    n++;
+    totalRow.set(block.label, n);
     rows.push(
-      `<row r="${n}">${num(0, n, excelDate(x.date), S.date)}${x.name === null ? '' : text(1, n, x.name, S.wrap)}${r.amounts
-        .map((a, k) => {
-          const v = x[a];
-          return v === null ? blank(firstAmount + k, n, S.money) : num(firstAmount + k, n, v / 100, S.money);
-        })
+      `<row r="${n}">${text(0, n, l.total, S.total)}${gap(n)}${r.amounts
+        .map((a, k) => num(firstAmount + k, n, block[a] / 100, S.totalMoney, block.rows.length ? `SUM(${col(firstAmount + k)}${first}:${col(firstAmount + k)}${last})` : ''))
         .join('')}</row>`,
     );
-  });
-  const last = HEAD + r.rows.length;
-  const total = last + 1;
-  const gap = r.withNames ? (n: number) => blank(1, n, S.total) : () => '';
-  rows.push(
-    `<row r="${total}">${text(0, total, l.total, S.total)}${gap(total)}${r.amounts
-      .map((a, k) => num(firstAmount + k, total, r[a] / 100, S.totalMoney, r.rows.length ? `SUM(${col(firstAmount + k)}${HEAD + 1}:${col(firstAmount + k)}${last})` : ''))
-      .join('')}</row>`,
-  );
-  if (r.amounts.length === 2) {
-    const n = total + 1;
-    const [inc, exp] = [col(firstAmount), col(firstAmount + 1)];
-    rows.push(
-      `<row r="${n}">${text(0, n, l.balance, S.total)}${gap(n)}${blank(firstAmount, n, S.total)}${num(firstAmount + 1, n, (r.income - r.expense) / 100, S.totalMoney, `${inc}${total}-${exp}${total}`)}</row>`,
-    );
+    if (r.amounts.length === 2) {
+      n++;
+      rows.push(
+        `<row r="${n}">${text(0, n, l.balance, S.total)}${gap(n)}${blank(firstAmount, n, S.total)}${num(firstAmount + 1, n, (block.income - block.expense) / 100, S.totalMoney, `${ca}${n - 1}-${cb}${n - 1}`)}</row>`,
+      );
+    }
+    if (block.label !== null) n++; // a blank row before the next month
   }
 
-  const widths = [18, ...(r.withNames ? [44] : []), ...r.amounts.map(() => 20)];
-  const sheet = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+  const sheetXml = (body: string[], widths: number[], filter = '') => `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView showGridLines="0" workbookViewId="0"><pane ySplit="${HEAD}" topLeftCell="A${HEAD + 1}" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${widths
     .map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`)
-    .join('')}</cols><sheetData>${rows.join('')}</sheetData>${r.rows.length ? `<autoFilter ref="A${HEAD}:${col(widths.length - 1)}${last}"/>` : ''}<pageMargins left="0.5" right="0.5" top="0.6" bottom="0.6" header="0.3" footer="0.3"/><pageSetup paperSize="9" fitToHeight="0"/></worksheet>`;
+    .join('')}</cols><sheetData>${body.join('')}</sheetData>${filter && `<autoFilter ref="${filter}"/>`}<pageMargins left="0.5" right="0.5" top="0.6" bottom="0.6" header="0.3" footer="0.3"/><pageSetup paperSize="9" fitToHeight="0"/></worksheet>`;
+
+  const sheetName = (s: string) => s.replace(/[\\/?*[\]:']/g, ' ').slice(0, 31);
+  const widths = [18, ...(r.withNames ? [44] : []), ...r.amounts.map(() => 20)];
+  // Sorting or filtering would tear month blocks apart, so only the single table gets a filter.
+  const filter = !r.months && r.rows.length ? `A${HEAD}:${col(widths.length - 1)}${HEAD + r.rows.length}` : '';
+  const sheets: [string, string][] = r.summaryOnly ? [] : [[sheetName(l.title), sheetXml(rows, widths, filter)]];
+
+  if (r.months || r.summaryOnly) {
+    const spans = r.months ?? [{ label: r.period, income: r.income, expense: r.expense }];
+    const both = r.amounts.length === 2;
+    const body = [
+      rows[0],
+      `<row r="2">${text(0, 2, r.months ? `${l.monthly} · ${r.period}` : `${r.period} · ${l.count}`, S.muted)}</row>`,
+      `<row r="${HEAD}">${text(0, HEAD, r.months ? l.month : l.period, S.head)}${r.amounts.map((a, k) => text(1 + k, HEAD, `${l[a]} (${l.baht})`, S.headRight)).join('')}${both ? text(3, HEAD, `${l.balance} (${l.baht})`, S.headRight) : ''}</row>`,
+      ...spans.map((m, i) => {
+        const at = HEAD + 1 + i;
+        // Points at the list's own totals when the list is in the file.
+        const from = r.summaryOnly ? undefined : totalRow.get(m.label);
+        const ref = (k: number) => (from ? `'${esc(sheets[0][0])}'!${col(firstAmount + k)}${from}` : '');
+        return `<row r="${at}">${text(0, at, m.label, S.wrap)}${r.amounts.map((a, k) => num(1 + k, at, m[a] / 100, S.money, ref(k))).join('')}${both ? num(3, at, (m.income - m.expense) / 100, S.totalMoney, `B${at}-C${at}`) : ''}</row>`;
+      }),
+    ];
+    sheets.push([sheetName(r.months ? l.monthly : l.title), sheetXml(body, [32, ...r.amounts.map(() => 20), ...(both ? [20] : [])])]);
+  }
 
   const head = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
   const rel = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
@@ -150,18 +188,18 @@ export function reportToXlsx(r: Report): Uint8Array<ArrayBuffer> {
   return zip([
     [
       '[Content_Types].xml',
-      `${head}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${ct}.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="${ct}.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="${ct}.styles+xml"/></Types>`,
+      `${head}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${ct}.sheet.main+xml"/>${sheets.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="${ct}.worksheet+xml"/>`).join('')}<Override PartName="/xl/styles.xml" ContentType="${ct}.styles+xml"/></Types>`,
     ],
     ['_rels/.rels', `${head}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${rel}/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
     [
       'xl/workbook.xml',
-      `${head}<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="${rel}"><sheets><sheet name="${esc(l.title.replace(/[\\/?*[\]:]/g, ' ').slice(0, 31))}" sheetId="1" r:id="rId1"/></sheets></workbook>`,
+      `${head}<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="${rel}"><sheets>${sheets.map(([name], i) => `<sheet name="${esc(name)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets></workbook>`,
     ],
     [
       'xl/_rels/workbook.xml.rels',
-      `${head}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${rel}/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${rel}/styles" Target="styles.xml"/></Relationships>`,
+      `${head}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((_, i) => `<Relationship Id="rId${i + 1}" Type="${rel}/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('')}<Relationship Id="rId${sheets.length + 1}" Type="${rel}/styles" Target="styles.xml"/></Relationships>`,
     ],
     ['xl/styles.xml', styles(r.locale === 'th')],
-    ['xl/worksheets/sheet1.xml', sheet],
+    ...sheets.map(([, xml], i): [string, string] => [`xl/worksheets/sheet${i + 1}.xml`, xml]),
   ]);
 }

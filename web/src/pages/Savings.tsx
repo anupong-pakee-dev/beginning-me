@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { Alert, Field, useErrorText } from '../components/common';
 import { DateField } from '../components/DateField';
+import { useDragSort } from '../components/useDragSort';
 import { Icon } from '../components/Icon';
 import { useLocale } from '../i18n';
 import { api, ApiError, noteUrl, type SavingsDeposit, type SavingsGoal, type SavingsOverview } from '../lib/api';
@@ -12,8 +13,34 @@ import { monthlyPlan, type MonthlyPlan } from '../lib/savings';
 import { notify } from '../lib/notify';
 import { BusyButton, Loading } from '../components/Loading';
 import { askConfirm } from '../lib/confirm';
+import { mergeOrder } from '../lib/reorder';
 
 const pct = (progress: number) => Math.floor(progress * 100);
+
+/** Runs saves one after the other, so the last order made is the one kept. */
+function useQueue() {
+  const last = useRef<Promise<unknown>>(Promise.resolve());
+  return (job: () => Promise<unknown>) => {
+    last.current = last.current.then(job);
+  };
+}
+
+/** Says what the handles do, and offers the way back once something was arranged. */
+function ArrangeNote({ hint, arranged, onReset }: { hint: string; arranged: boolean; onReset(): void }) {
+  const { t } = useTranslation();
+  return (
+    <p className="arrange-note">
+      <span>
+        <Icon name="grip" size={16} /> {hint}
+      </span>
+      {arranged && (
+        <button type="button" className="btn btn-link" onClick={onReset}>
+          {t('arrange.byDate')}
+        </button>
+      )}
+    </p>
+  );
+}
 
 /** Modal dialog; on phones the CSS turns it into a bottom sheet. */
 function Sheet({ title, onClose, children }: { title: string; onClose(): void; children: (close: () => void) => ReactNode }) {
@@ -268,7 +295,7 @@ function DepositForm({
   );
 }
 
-/** Deposit history of one goal, with edit and delete. */
+/** Deposit history of one goal, with edit, delete and an order of its own within each day. */
 function History({ goal, onChanged, onClose }: { goal: SavingsGoal; onChanged(): void; onClose(): void }) {
   const { t } = useTranslation();
   const { sso } = useAuth();
@@ -278,6 +305,9 @@ function History({ goal, onChanged, onClose }: { goal: SavingsGoal; onChanged():
   const [current, setCurrent] = useState(goal);
   const [err, setErr] = useState<unknown>(null);
   const [editing, setEditing] = useState<SavingsDeposit | null>(null);
+  /** Just dropped on the bin; undone from inside the dialog, which covers the usual notices. */
+  const [dropped, setDropped] = useState<SavingsDeposit | null>(null);
+  const queue = useQueue();
 
   const load = useCallback(async () => {
     try {
@@ -292,6 +322,63 @@ function History({ goal, onChanged, onClose }: { goal: SavingsGoal; onChanged():
   useEffect(() => {
     void load();
   }, [load]);
+
+  /** `ids` is the new order; none puts it back. */
+  function arrange(ids: string[]) {
+    const next = ids.length ? mergeOrder(deposits ?? [], ids).map((d, i) => ({ ...d, position: i + 1 })) : [];
+    if (next.length) setDeposits(next);
+    queue(async () => {
+      try {
+        await api.arrangeDeposits(goal.id, next.map((d) => d.id));
+        if (!next.length) await load();
+      } catch (x) {
+        await load();
+        setErr(x);
+      }
+    });
+  }
+
+  async function drop(d: SavingsDeposit) {
+    setErr(null);
+    setDeposits((list) => list && list.filter((x) => x.id !== d.id));
+    try {
+      await api.deleteDeposit(d.id);
+      setDropped(d);
+    } catch (x) {
+      setErr(x);
+    }
+    await load();
+    onChanged();
+  }
+
+  async function restore(d: SavingsDeposit) {
+    setDropped(null);
+    try {
+      await api.restoreDeposit(d.id);
+    } catch (x) {
+      setErr(x);
+    }
+    await load();
+    onChanged();
+  }
+
+  const sort = useDragSort({
+    items: deposits ?? [],
+    nameOf: (d) => formatMoney(d.amount, locale),
+    groupOf: (d) => d.occurredOn,
+    onArrange: arrange,
+    onBin: (d) => void drop(d),
+    inDialog: true,
+  });
+  const summary = (d: SavingsDeposit) => (
+    <>
+      <span className="entry-icon" aria-hidden="true">+</span>
+      <div className="entry-main">
+        <span className="entry-name">{formatMoney(d.amount, locale)}</span>
+        <span className="entry-date">{formatDate(d.occurredOn, locale)}</span>
+      </div>
+    </>
+  );
 
   async function remove(d: SavingsDeposit) {
     const ok = await askConfirm({
@@ -319,21 +406,27 @@ function History({ goal, onChanged, onClose }: { goal: SavingsGoal; onChanged():
             <p className="muted" style={{ marginTop: 0 }}>
               {t('savings.savedOf', { saved: formatMoney(current.saved, locale), target: formatMoney(current.targetAmount, locale) })}
             </p>
+            {!!deposits?.length && <ArrangeNote hint={t('arrange.hint')} arranged={deposits.some((d) => d.position !== null)} onReset={() => arrange([])} />}
+            {dropped && (
+              <p className="undo-line" role="status">
+                {t('notice.depositDeleted', { amount: formatMoney(dropped.amount, locale) })}
+                <button type="button" className="btn btn-link" onClick={() => void restore(dropped)}>
+                  {t('dashboard.undo')}
+                </button>
+              </p>
+            )}
             {!deposits ? (
               <Loading />
             ) : deposits.length === 0 ? (
               <p className="muted">{t('savings.noDeposits')}</p>
             ) : (
-              <ul className="entries savings-history">
-                {deposits.map((d) => {
+              <ul ref={sort.list} className={`entries savings-history${sort.listClass}`}>
+                {deposits.map((d, i) => {
                   const amountText = formatMoney(d.amount, locale);
                   return (
-                    <li key={d.id} className="entry entry-income">
-                      <span className="entry-icon" aria-hidden="true">+</span>
-                      <div className="entry-main">
-                        <span className="entry-name">{amountText}</span>
-                        <span className="entry-date">{formatDate(d.occurredOn, locale)}</span>
-                      </div>
+                    <li key={d.id} className={`entry has-grip entry-income${sort.itemClass(i)}`} {...sort.item(i)}>
+                      {sort.grip(d, i)}
+                      {summary(d)}
                       <div className="entry-actions">
                         {sso && d.noteId && (
                           <a className="btn icon-btn-sm" href={noteUrl(sso.appUrl, d.noteId)} aria-label={t('savings.depositNote')} title={t('savings.depositNote')}>
@@ -352,6 +445,7 @@ function History({ goal, onChanged, onClose }: { goal: SavingsGoal; onChanged():
                 })}
               </ul>
             )}
+            {sort.overlay((d) => ({ className: 'entry-income', content: summary(d) }))}
           </>
         )}
       </Sheet>
@@ -372,6 +466,9 @@ function History({ goal, onChanged, onClose }: { goal: SavingsGoal; onChanged():
 
 function GoalCard({
   goal,
+  grip,
+  className,
+  style,
   onDeposit,
   onHistory,
   onEdit,
@@ -379,6 +476,10 @@ function GoalCard({
   onTodo,
 }: {
   goal: SavingsGoal;
+  /** The handle that arranges it. */
+  grip: ReactNode;
+  className: string;
+  style?: CSSProperties;
   onDeposit(): void;
   onHistory(): void;
   onEdit(): void;
@@ -391,8 +492,9 @@ function GoalCard({
   const reached = goal.saved >= goal.targetAmount;
   const remaining = goal.targetAmount - goal.saved;
   return (
-    <li className="card goal-card">
+    <li className={`card goal-card${className}`} style={style}>
       <div className="goal-head">
+        {grip}
         {/* React escapes text, so user-entered names can't inject HTML. */}
         <h3 className="goal-name">{goal.name}</h3>
         <div className="entry-actions">
@@ -458,6 +560,7 @@ export function Savings() {
   const [data, setData] = useState<SavingsOverview | null>(null);
   const [err, setErr] = useState<unknown>(null);
   const [dialog, setDialog] = useState<Dialog | null>(null);
+  const queue = useQueue();
 
   const load = useCallback(async () => {
     setErr(null);
@@ -508,6 +611,47 @@ export function Savings() {
       setErr(x);
     }
   }
+
+  /** `ids` is the new order; none puts it back. */
+  function arrange(ids: string[]) {
+    const next = data && ids.length ? mergeOrder(data.goals, ids).map((g, i) => ({ ...g, position: i + 1 })) : [];
+    if (next.length) setData((d) => d && { ...d, goals: next });
+    queue(async () => {
+      try {
+        await api.arrangeGoals(next.map((g) => g.id));
+        if (!next.length) await load();
+      } catch (x) {
+        notify.error(error(x), { title: t('notice.arrangeFailed') });
+        await load();
+      }
+    });
+  }
+
+  /** Dropped on the bin: gone at once, with a way back instead of a question first. */
+  async function drop(g: SavingsGoal) {
+    setData((d) => d && { ...d, goals: d.goals.filter((x) => x.id !== g.id) });
+    try {
+      await api.deleteGoal(g.id);
+      // Its whole history goes with it, so the way back stays longer than for one entry.
+      notify.success(t('notice.goalDeleted', { name: g.name }), { duration: 15_000, action: { label: t('dashboard.undo'), run: () => void restore(g) } });
+    } catch (x) {
+      notify.error(error(x), { title: t('notice.deleteFailed') });
+    }
+    await load();
+  }
+
+  async function restore(g: SavingsGoal) {
+    try {
+      await api.restoreGoal(g.id);
+      notify.success(t('notice.goalRestored', { name: g.name }));
+    } catch (x) {
+      notify.error(error(x), { title: t('notice.restoreFailed') });
+    }
+    await load();
+  }
+
+  const goals = data?.goals ?? [];
+  const sort = useDragSort({ items: goals, nameOf: (g) => g.name, onArrange: arrange, onBin: (g) => void drop(g), grid: true });
 
   const close = () => setDialog(null);
 
@@ -560,19 +704,36 @@ export function Savings() {
               </button>
             </section>
           ) : (
-            <ul className="goal-list">
-              {data.goals.map((g) => (
-                <GoalCard
-                  key={g.id}
-                  goal={g}
-                  onDeposit={() => setDialog({ kind: 'deposit', goal: g })}
-                  onHistory={() => setDialog({ kind: 'history', goal: g })}
-                  onEdit={() => setDialog({ kind: 'goal', goal: g })}
-                  onDelete={() => void removeGoal(g)}
-                  onTodo={() => void makeTodo(g)}
-                />
-              ))}
-            </ul>
+            <>
+              <ArrangeNote hint={t('arrange.hintGoals')} arranged={goals.some((g) => g.position !== null)} onReset={() => arrange([])} />
+              <ul ref={sort.list} className={`goal-list${sort.listClass}`}>
+                {goals.map((g, i) => (
+                  <GoalCard
+                    key={g.id}
+                    goal={g}
+                    grip={sort.grip(g, i)}
+                    className={sort.itemClass(i)}
+                    {...sort.item(i)}
+                    onDeposit={() => setDialog({ kind: 'deposit', goal: g })}
+                    onHistory={() => setDialog({ kind: 'history', goal: g })}
+                    onEdit={() => setDialog({ kind: 'goal', goal: g })}
+                    onDelete={() => void removeGoal(g)}
+                    onTodo={() => void makeTodo(g)}
+                  />
+                ))}
+              </ul>
+              {sort.overlay((g) => ({
+                className: 'entry-income',
+                content: (
+                  <>
+                    <span className="entry-main">
+                      <span className="entry-name">{g.name}</span>
+                    </span>
+                    <span className="entry-amount">{formatMoney(g.saved, locale)}</span>
+                  </>
+                ),
+              }))}
+            </>
           )}
 
           <p className="muted small">
