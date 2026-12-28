@@ -71,8 +71,8 @@ export class LedgerService {
     return this.d.repo.forUser(userId).get(id);
   }
 
-  async attachNote(userId: string, id: string, noteId: string): Promise<Entry> {
-    const entry = await this.d.repo.forUser(userId).attachNote(id, noteId, this.d.clock.now());
+  async attachNote(userId: string, id: string, noteId: string, replaces: string | null): Promise<Entry> {
+    const entry = await this.d.repo.forUser(userId).attachNote(id, noteId, replaces, this.d.clock.now());
     if (!entry) throw new AppError('NOTE_ALREADY_LINKED');
     await this.d.events.emit('entry.updated', { userId, entryId: id });
     return entry;

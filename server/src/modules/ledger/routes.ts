@@ -19,8 +19,18 @@ import type { NewNote } from '../auth/sso.js';
 /** Makes notes in note_me (present only when signing in through note_me). */
 export interface NotesGateway {
   create(ssoSessionId: string, note: NewNote): Promise<string>;
+  /** The ones of these that can still be opened (not deleted, not in the trash). */
+  live(ssoSessionId: string, noteIds: string[]): Promise<string[]>;
 }
 
+/** A record keeps its note, unless that note was deleted in note_me: then a new one may take its place. */
+export async function assertReplaceable(notes: NotesGateway | undefined, ssoSessionId: string | null | undefined, noteId: string | null): Promise<void> {
+  if (!noteId) return;
+  if (!notes || !ssoSessionId) throw new AppError('NOTES_LINK_UNAVAILABLE');
+  if ((await notes.live(ssoSessionId, [noteId])).includes(noteId)) throw new AppError('NOTE_ALREADY_LINKED');
+}
+
+const noteIdSchema = z.string({ error: 'FIELD_INVALID' }).regex(/^[A-Za-z0-9_-]{1,64}$/, { error: 'FIELD_INVALID' });
 const noteSchema = z.object({ body: z.string({ error: 'FIELD_INVALID' }).max(10_000, { error: 'FIELD_INVALID' }) }).optional();
 
 /** Longest span one request may list (a leap year). */
@@ -64,6 +74,14 @@ export function ledgerRoutes(deps: { ledger: LedgerService; clock: Clock; notes?
       const month = q.month ?? currentMonth(clock.now());
       const entries = await ledger.listMonth(user.id, month, q.type || undefined);
       return { month, entries };
+    });
+
+    /** Which attached notes can still be opened, so pages don't link to deleted ones. */
+    app.post('/notes/live', async (req) => {
+      requireUser(req);
+      const body = parse(z.strictObject({ note_ids: z.array(noteIdSchema).max(200, { error: 'FIELD_INVALID' }) }), req.body);
+      if (!notes || !req.ssoSessionId) throw new AppError('NOTES_LINK_UNAVAILABLE');
+      return { note_ids: body.note_ids.length ? await notes.live(req.ssoSessionId, body.note_ids) : [] };
     });
 
     app.post('/entries', async (req, reply) => {
@@ -129,8 +147,9 @@ export function ledgerRoutes(deps: { ledger: LedgerService; clock: Clock; notes?
         occurredOn: body.occurred_on,
       });
       if (body.note) {
-        if (entry.noteId) throw new AppError('NOTE_ALREADY_LINKED');
-        entry = await ledger.attachNote(user.id, id, await makeNote(req.ssoSessionId, entry.name, body.note.body));
+        const old = entry.noteId;
+        await assertReplaceable(notes, req.ssoSessionId, old);
+        entry = await ledger.attachNote(user.id, id, await makeNote(req.ssoSessionId, entry.name, body.note.body), old);
       }
       return { entry };
     });

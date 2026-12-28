@@ -29,6 +29,8 @@ export interface SsoClient {
   handoff(sessionId: string, codeChallenge: string): Promise<string>;
   /** Creates a note in the person's note_me account and returns its id. */
   createNote(sessionId: string, note: NewNote): Promise<string>;
+  /** Which of these notes the person can still open (not deleted, not in the trash). */
+  liveNotes(sessionId: string, noteIds: string[]): Promise<string[]>;
 }
 
 export class SsoError extends Error {
@@ -119,5 +121,9 @@ export class HttpSsoClient implements SsoClient {
       ...(note.items ? { kind: 'todo', items: note.items } : {}),
     });
     return r.note_id;
+  }
+
+  async liveNotes(sessionId: string, noteIds: string[]): Promise<string[]> {
+    return (await this.post<{ note_ids: string[] }>('/sso/notes/live', { session_id: sessionId, note_ids: noteIds })).note_ids;
   }
 }

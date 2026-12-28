@@ -4,7 +4,7 @@ import { AppError } from '../../shared/errors.js';
 import { requireUser } from '../../shared/http.js';
 import { amountSchema, entryNameSchema, idsSchema, isoDateSchema, monthSchema, parse, UUID_RE } from '../../shared/validation.js';
 import type { SavingsService } from './service.js';
-import type { NotesGateway } from '../ledger/routes.js';
+import { assertReplaceable, type NotesGateway } from '../ledger/routes.js';
 import type { Locale } from '../../shared/i18n.js';
 
 /** "ออม ธ.ค. 2569 · ฿10,000.00" — the month in the person's calendar, the amount with its ฿ sign first. */
@@ -34,12 +34,13 @@ export function savingsRoutes(deps: { savings: SavingsService; notes?: NotesGate
       if (!notes || !req.ssoSessionId) throw new AppError('NOTES_LINK_UNAVAILABLE');
       const id = idParam(req.params);
       const { goal, months } = await savings.todoPlan(user.id, id);
+      await assertReplaceable(notes, req.ssoSessionId, goal.noteId);
       const noteId = await notes.create(req.ssoSessionId, {
         title: user.locale === 'th' ? `ออม: ${goal.name}` : `Savings: ${goal.name}`,
         body: '',
         items: months.map((m) => todoItemText(user.locale, m.month, m.amount)),
       });
-      return reply.code(201).send({ goal: await savings.attachTodo(user.id, id, noteId) });
+      return reply.code(201).send({ goal: await savings.attachTodo(user.id, id, noteId, goal.noteId) });
     });
 
     app.get('/goals', async (req) => {

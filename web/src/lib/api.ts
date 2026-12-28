@@ -170,6 +170,8 @@ export const api = {
     request<{ entry: Entry }>('PATCH', `/entries/${id}`, b),
   /** Copies entries into `month`, keeping the day of the month. All or nothing. */
   copyEntries: (ids: string[], month: string) => request<{ entries: Entry[] }>('POST', '/entries/copy', { ids, month }),
+  /** Which of these note_me notes can still be opened (at most 200). */
+  liveNotes: (ids: string[]) => request<{ note_ids: string[] }>('POST', '/notes/live', { note_ids: ids }),
   deleteEntry: (id: string) => request<{ ok: true }>('DELETE', `/entries/${id}`),
   restoreEntry: (id: string) => request<{ entry: Entry }>('POST', `/entries/${id}/restore`, {}),
   /** The month's entries in their new order; no ids = back to date order. */

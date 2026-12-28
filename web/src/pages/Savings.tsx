@@ -7,6 +7,7 @@ import { useDragSort } from '../components/useDragSort';
 import { Icon } from '../components/Icon';
 import { useLocale } from '../i18n';
 import { api, ApiError, noteUrl, type SavingsDeposit, type SavingsGoal, type SavingsOverview } from '../lib/api';
+import { useCheckNotes, useGoneNotes } from '../lib/liveNotes';
 import { useAuth } from '../auth';
 import { addDays, addMonths, amountToInput, currentMonth, displayYear, formatDate, formatMoney, formatMonthTitle, monthName, parseAmount, todayIso } from '../lib/format';
 import { monthlyPlan, type MonthlyPlan } from '../lib/savings';
@@ -302,6 +303,8 @@ function History({ goal, onChanged, onClose }: { goal: SavingsGoal; onChanged():
   const locale = useLocale();
   const { error } = useErrorText();
   const [deposits, setDeposits] = useState<SavingsDeposit[] | null>(null);
+  const gone = useGoneNotes();
+  useCheckNotes(!!sso, deposits?.map((d) => d.noteId) ?? []);
   const [current, setCurrent] = useState(goal);
   const [err, setErr] = useState<unknown>(null);
   const [editing, setEditing] = useState<SavingsDeposit | null>(null);
@@ -428,7 +431,7 @@ function History({ goal, onChanged, onClose }: { goal: SavingsGoal; onChanged():
                       {sort.grip(d, i)}
                       {summary(d)}
                       <div className="entry-actions">
-                        {sso && d.noteId && (
+                        {sso && d.noteId && !gone.has(d.noteId) && (
                           <a className="btn icon-btn-sm" href={noteUrl(sso.appUrl, d.noteId)} aria-label={t('savings.depositNote')} title={t('savings.depositNote')}>
                             <Icon name="notes" size={16} />
                           </a>
@@ -489,6 +492,8 @@ function GoalCard({
   const { t } = useTranslation();
   const locale = useLocale();
   const { sso } = useAuth();
+  const gone = useGoneNotes();
+  const noteId = goal.noteId && !gone.has(goal.noteId) ? goal.noteId : null;
   const reached = goal.saved >= goal.targetAmount;
   const remaining = goal.targetAmount - goal.saved;
   return (
@@ -522,13 +527,13 @@ function GoalCard({
         <strong className="num">{pct(goal.progress)}%</strong>
       </div>
       {goal.plan && goal.targetMonth && <PlanText plan={goal.plan} targetMonth={goal.targetMonth} />}
-      {sso && goal.noteId && (
-        <a className="btn btn-link btn-sm goal-todo" href={noteUrl(sso.appUrl, goal.noteId)}>
+      {sso && noteId && (
+        <a className="btn btn-link btn-sm goal-todo" href={noteUrl(sso.appUrl, noteId)}>
           <Icon name="notes" size={16} />
           {t('savings.openTodo')}
         </a>
       )}
-      {sso && !goal.noteId && goal.plan && !goal.plan.overdue && (
+      {sso && !noteId && goal.plan && !goal.plan.overdue && (
         <button type="button" className="btn btn-link btn-sm goal-todo" onClick={onTodo}>
           <Icon name="notes" size={16} />
           {t('savings.makeTodo')}
@@ -558,6 +563,7 @@ export function Savings() {
   const { sso } = useAuth();
   const { error } = useErrorText();
   const [data, setData] = useState<SavingsOverview | null>(null);
+  useCheckNotes(!!sso, data?.goals.map((g) => g.noteId) ?? []);
   const [err, setErr] = useState<unknown>(null);
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const queue = useQueue();

@@ -181,6 +181,14 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
             throw new AppError('NOTES_UNREACHABLE');
           }
         },
+        async live(ssoSessionId: string, noteIds: string[]) {
+          try {
+            return await ssoClient.liveNotes(ssoSessionId, noteIds);
+          } catch (err) {
+            app.log.warn({ err }, 'note_me note check failed');
+            throw new AppError('NOTES_UNREACHABLE');
+          }
+        },
       }
     : undefined;
   await app.register(ledgerRoutes({ ledger, clock, notes }), { prefix: '/api/v1' });

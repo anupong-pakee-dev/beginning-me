@@ -3,6 +3,7 @@ import { useAuth } from '../auth';
 import { useLocale } from '../i18n';
 import { noteUrl, type Entry } from '../lib/api';
 import { formatMoney } from '../lib/format';
+import { useGoneNotes } from '../lib/liveNotes';
 import { Icon } from './Icon';
 import { useDragSort } from './useDragSort';
 
@@ -26,6 +27,7 @@ export function EntryRows({
   const { t } = useTranslation();
   const locale = useLocale();
   const { sso } = useAuth();
+  const gone = useGoneNotes();
   const sort = useDragSort({ items: entries, nameOf: (e) => e.name, onArrange, onBin });
 
   const summary = (e: Entry) => (
@@ -59,7 +61,7 @@ export function EntryRows({
               {summary(e)}
               <span className="sr-only">{t('dashboard.edit')}</span>
             </button>
-            {sso && e.noteId && (
+            {sso && e.noteId && !gone.has(e.noteId) && (
               <a className="btn icon-btn-sm entry-note" href={noteUrl(sso.appUrl, e.noteId)} aria-label={t('dashboard.noteLabel', { name: e.name })} title={t('dashboard.noteLabel', { name: e.name })}>
                 <Icon name="notes" size={18} />
               </a>

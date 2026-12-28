@@ -148,7 +148,6 @@ export class SavingsService {
   async todoPlan(userId: string, goalId: string): Promise<{ goal: GoalView; months: { month: string; amount: number }[] }> {
     const goal = await this.d.repo.forUser(userId).getGoal(goalId);
     if (!goal) throw new AppError('NOT_FOUND');
-    if (goal.noteId) throw new AppError('NOTE_ALREADY_LINKED');
     const view = this.view(goal);
     if (!view.plan || view.plan.overdue) throw new AppError('GOAL_NO_PLAN');
     const now = currentMonth(this.d.clock.now());
@@ -162,9 +161,9 @@ export class SavingsService {
     return { goal: view, months };
   }
 
-  async attachTodo(userId: string, goalId: string, noteId: string): Promise<GoalView> {
+  async attachTodo(userId: string, goalId: string, noteId: string, replaces: string | null): Promise<GoalView> {
     const repo = this.d.repo.forUser(userId);
-    if (!(await repo.setGoalNote(goalId, noteId, this.d.clock.now()))) throw new AppError('NOTE_ALREADY_LINKED');
+    if (!(await repo.setGoalNote(goalId, noteId, replaces, this.d.clock.now()))) throw new AppError('NOTE_ALREADY_LINKED');
     return this.view((await repo.getGoal(goalId))!);
   }
 

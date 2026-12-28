@@ -81,6 +81,14 @@ class FakeNoteMe implements SsoClient {
     this.notes.push({ id, sessionId, ...note });
     return id;
   }
+
+  deleted = new Set<string>();
+
+  async liveNotes(sessionId: string, noteIds: string[]) {
+    if (this.down) throw new Error('ECONNREFUSED');
+    if (!this.sessions.get(sessionId)?.active) throw new Error('note_me /sso/notes/live → 401');
+    return noteIds.filter((id) => !this.deleted.has(id) && this.notes.some((n) => n.id === id));
+  }
 }
 
 const NOK: SsoUser = { id: 'nm-user-1', email: 'nok@example.com', locale: 'en', display_name: 'Nok' };
@@ -337,6 +345,32 @@ describe('notes attached to entries (note_me ↔ budget)', () => {
     expect(res.status).toBe(502);
     expect(res.body.error.code).toBe('NOTES_UNREACHABLE');
     expect((await agent.get('/entries?month=2026-12')).body.entries).toEqual([]);
+  });
+
+  it('tells the page which notes were deleted in note_me, and lets a new one take the place of a deleted one', async () => {
+    const fake = new FakeNoteMe();
+    ctx = await setup({ sso: fake });
+    const { agent } = await ssoLogin(fake);
+    const entry = (await agent.post('/entries', { type: 'expense', name: 'Rent', amount: 500000, occurred_on: '2026-12-01', note: { body: 'a' } })).body.entry;
+    const goal = (await agent.post('/savings/goals', { name: 'Laptop', target_amount: 300000, target_month: '2027-02' })).body.goal;
+    const todo = (await agent.post(`/savings/goals/${goal.id}/todo`, {})).body.goal.noteId;
+    const ids = [entry.noteId, todo];
+    const live = async () => (await agent.post('/notes/live', { note_ids: ids })).body.note_ids;
+    expect(await live()).toEqual(ids);
+    expect((await agent.post(`/savings/goals/${goal.id}/todo`, {})).status).toBe(409);
+
+    ids.forEach((id) => fake.deleted.add(id));
+    expect(await live()).toEqual([]);
+    const again = await agent.patch(`/entries/${entry.id}`, { note: { body: 'b' } });
+    expect(again.status).toBe(200);
+    expect(again.body.entry.noteId).toBe(fake.notes.at(-1)!.id);
+    const todo2 = await agent.post(`/savings/goals/${goal.id}/todo`, {});
+    expect(todo2.status).toBe(201);
+    expect(todo2.body.goal.noteId).toBe(fake.notes.at(-1)!.id);
+
+    expect((await agent.post('/notes/live', { note_ids: ['not an id'] })).status).toBe(400);
+    fake.down = true;
+    expect((await agent.post('/notes/live', { note_ids: ids })).status).toBe(502);
   });
 
   it('a note can be attached once to an entry that has none', async () => {

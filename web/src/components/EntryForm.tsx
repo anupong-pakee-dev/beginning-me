@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api, ApiError, noteUrl, type Entry, type EntryType } from '../lib/api';
+import { useGoneNotes } from '../lib/liveNotes';
 import { useAuth } from '../auth';
 import { useLocale } from '../i18n';
 import { addDays, amountToInput, formatDay, formatMoneyShort, todayIso } from '../lib/format';
@@ -101,7 +102,10 @@ function EntryFields({
   const { sso } = useAuth();
   const [withNote, setWithNote] = useState(false);
   const [noteBody, setNoteBody] = useState('');
-  const canAttach = !!sso && !entry?.noteId;
+  const gone = useGoneNotes();
+  /** The note to open; one deleted in note_me leaves room for a new one. */
+  const noteId = entry?.noteId && !gone.has(entry.noteId) ? entry.noteId : null;
+  const canAttach = !!sso && !noteId;
 
   // Follow the month being browsed until the user picks a date themselves.
   useEffect(() => {
@@ -137,7 +141,7 @@ function EntryFields({
         prefilled.current = false;
         amountRef.current?.focus();
       }
-      onSaved(res.entry, !!res.entry.noteId && !entry?.noteId);
+      onSaved(res.entry, !!res.entry.noteId && res.entry.noteId !== entry?.noteId);
     } catch (x) {
       setErr(x);
     } finally {
@@ -287,8 +291,8 @@ function EntryFields({
           )}
         </div>
       )}
-      {sso && entry?.noteId && (
-        <a className="btn btn-ghost note-open" href={noteUrl(sso.appUrl, entry.noteId)}>
+      {sso && noteId && (
+        <a className="btn btn-ghost note-open" href={noteUrl(sso.appUrl, noteId)}>
           <Icon name="notes" size={18} />
           {t('entry.openNote')}
         </a>

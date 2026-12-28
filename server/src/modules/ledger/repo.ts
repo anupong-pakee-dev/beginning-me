@@ -106,13 +106,13 @@ export class LedgerRepo {
         );
       },
 
-      /** Attaches a note to an entry that has none yet. */
-      async attachNote(id: string, noteId: string, now: Date): Promise<Entry | undefined> {
+      /** Attaches a note to an entry whose note is still `replaces` (null = none yet). */
+      async attachNote(id: string, noteId: string, replaces: string | null, now: Date): Promise<Entry | undefined> {
         const rows = await db.query<Entry>(
           `UPDATE entries SET note_id = $3, updated_at = $4
-           WHERE user_id = $1 AND id = $2 AND deleted_at IS NULL AND note_id IS NULL
+           WHERE user_id = $1 AND id = $2 AND deleted_at IS NULL AND note_id IS NOT DISTINCT FROM $5::text
            RETURNING ${COLS}`,
-          [userId, id, noteId, now],
+          [userId, id, noteId, now, replaces],
         );
         return rows[0] && map(rows[0]);
       },

@@ -180,12 +180,12 @@ export class SavingsRepo {
         return rows[0] && mapDep(rows[0]);
       },
 
-      /** Links a goal to its to-do note in note_me (only once). */
-      async setGoalNote(id: string, noteId: string, now: Date): Promise<boolean> {
+      /** Links a goal to its to-do note in note_me, while its note is still `replaces` (null = none yet). */
+      async setGoalNote(id: string, noteId: string, replaces: string | null, now: Date): Promise<boolean> {
         const rows = await db.query(
           `UPDATE savings_goals SET note_id = $3, updated_at = $4
-           WHERE user_id = $1 AND id = $2 AND deleted_at IS NULL AND note_id IS NULL RETURNING id`,
-          [userId, id, noteId, now],
+           WHERE user_id = $1 AND id = $2 AND deleted_at IS NULL AND note_id IS NOT DISTINCT FROM $5::text RETURNING id`,
+          [userId, id, noteId, now, replaces],
         );
         return rows.length > 0;
       },
