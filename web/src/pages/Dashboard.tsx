@@ -306,7 +306,6 @@ export function Dashboard() {
         {summary && (
           <div className="dash-side">
             <Summary s={summary} month={month} filter={filter} onFilter={setFilter} />
-            {/* phones have the tree on its own tab */}
             {!phone && <MonthTree m={summary} home />}
           </div>
         )}
@@ -361,6 +360,8 @@ export function Dashboard() {
             </section>
           ))}
         </div>
+        {/* after the list on phones, so the entries stay within reach */}
+        {phone && summary && <MonthTree m={summary} home />}
       </div>
 
       {copying && (
