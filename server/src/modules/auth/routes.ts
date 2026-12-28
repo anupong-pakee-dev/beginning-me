@@ -38,7 +38,7 @@ export function authRoutes(deps: {
 }): FastifyPluginAsync {
   const { auth, limiter, cookies, sso, sendsEmail, demoSeed } = deps;
 
-  /** With note_me sign-in on, this app has no passwords of its own. */
+  /** With note_me sign-in on, this app has no passwords of its own: it only passes them on at sign-in. */
   const passwordSignIn = () => {
     if (sso) throw new AppError('AUTH_SSO_ONLY');
   };
@@ -164,14 +164,15 @@ export function authRoutes(deps: {
     });
 
     app.post('/login', async (req, reply) => {
-      passwordSignIn();
       const body = parse(
         z.object({ email: emailSchema, password: z.string({ error: 'FIELD_REQUIRED' }).min(1, { error: 'FIELD_REQUIRED' }).max(200), locale: localeSchema.optional() }),
         req.body,
       );
       await limiter.hit(`login:ip:${clientIp(req)}`, 20, 15 * MIN);
       await limiter.hit(`login:email:${body.email}`, 10, 15 * MIN);
-      const { user, sessionToken } = await auth.login(body, req.headers['user-agent']);
+      const { user, sessionToken } = sso
+        ? await auth.ssoPasswordSignIn({ ...body, ip: clientIp(req) }, req.headers['user-agent'])
+        : await auth.login(body, req.headers['user-agent']);
       setSessionCookie(reply, sessionToken, cookies);
       return { user };
     });

@@ -1,5 +1,5 @@
-import { lazy, Suspense, useEffect, type ReactNode } from 'react';
-import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { lazy, Suspense, type ReactNode } from 'react';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider, useAuth } from './auth';
 import { ConfirmHost } from './components/ConfirmDialog';
 import { Layout } from './components/Layout';
@@ -12,25 +12,14 @@ import { Privacy } from './pages/Privacy';
 import { Sakura } from './pages/Sakura';
 import { Savings } from './pages/Savings';
 import { Settings } from './pages/Settings';
-import { ssoStartUrl } from './lib/api';
 
 // Recharts is most of the bundle: load it only when the chart page opens.
 const Charts = lazy(() => import('./pages/Charts').then((m) => ({ default: m.Charts })));
 
-/** Signed in at note_me already? Then this comes straight back signed in, without a click. */
-function SsoRedirect() {
-  const loc = useLocation();
-  useEffect(() => {
-    window.location.assign(ssoStartUrl(loc.pathname + loc.search));
-  }, []);
-  return <Loading size="page" />;
-}
-
 function RequireAuth({ children }: { children: ReactNode }) {
-  const { user, loading, sso, signedOut } = useAuth();
+  const { user, loading } = useAuth();
   if (loading) return <Loading size="page" />;
-  if (user) return children;
-  return sso && !signedOut ? <SsoRedirect /> : <Navigate to="/login" replace />;
+  return user ? children : <Navigate to="/login" replace />;
 }
 
 function GuestOnly({ children, passwordOnly }: { children: ReactNode; passwordOnly?: boolean }) {

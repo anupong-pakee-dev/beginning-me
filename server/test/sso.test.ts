@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { afterEach, describe, expect, it } from 'vitest';
-import type { SsoClient, SsoUser } from '../src/modules/auth/sso.js';
+import { SsoError, type SsoClient, type SsoUser } from '../src/modules/auth/sso.js';
 import { safeNext } from '../src/modules/auth/routes.js';
 import { todoItemText } from '../src/modules/savings/routes.js';
 import { Agent, registered, setup, type TestCtx } from './helpers.js';
@@ -26,6 +26,21 @@ class FakeNoteMe implements SsoClient {
     const code = `code-${++this.n}-0123456789abcdef`;
     this.codes.set(code, { challenge: url.searchParams.get('code_challenge')!, user });
     return { code, state: url.searchParams.get('state')! };
+  }
+
+  passwords = new Map<string, { password: string; user: SsoUser }>();
+  signIns: { email: string; ip: string }[] = [];
+  refuse: string | null = null;
+
+  async signIn(input: { email: string; password: string; ip: string }) {
+    if (this.down) throw new Error('ECONNREFUSED');
+    if (this.refuse) throw new SsoError('refused', this.refuse);
+    this.signIns.push({ email: input.email, ip: input.ip });
+    const a = this.passwords.get(input.email);
+    if (a?.password !== input.password) throw new SsoError('refused', 'AUTH_INVALID_CREDENTIALS');
+    const sessionId = `nm-session-${++this.n}`;
+    this.sessions.set(sessionId, { active: true, user: a.user });
+    return { sessionId, user: a.user };
   }
 
   async exchange(code: string, verifier: string) {
@@ -166,11 +181,52 @@ describe('sign-in through note_me', () => {
     }
   });
 
-  it('password sign-up, sign-in, reset and change are off', async () => {
+  it("signs in on this app's own page with the shared account, keeping its data", async () => {
+    const fake = new FakeNoteMe();
+    fake.passwords.set(NOK.email, { password: 'shared password', user: NOK });
+    ctx = await setup({ sso: fake });
+    await ctx!.db.query(`INSERT INTO users (email, password_hash, locale) VALUES ('nok@example.com', 'x', 'th')`);
+    const [{ id }] = await ctx!.db.query<{ id: string }>(`SELECT id FROM users WHERE email = 'nok@example.com'`);
+
+    const agent = new Agent(ctx!.app);
+    const wrong = await agent.post('/auth/login', { email: NOK.email, password: 'nope' });
+    expect(wrong.status).toBe(401);
+    expect(wrong.body.error.code).toBe('AUTH_INVALID_CREDENTIALS');
+    expect((await agent.get('/account/me')).status).toBe(401);
+
+    const ok = await agent.post('/auth/login', { email: ' Nok@Example.com ', password: 'shared password', locale: 'th' });
+    expect(ok.status).toBe(200);
+    expect(ok.body.user).toMatchObject({ id, locale: 'th', emailVerified: true });
+    expect(fake.signIns.at(-1)).toEqual({ email: NOK.email, ip: '127.0.0.1' });
+    expect((await agent.get('/account/me')).body.user.id).toBe(id);
+
+    // It is a note_me session like any other: signing out ends it there too.
+    await agent.post('/auth/logout');
+    expect(fake.revoked).toHaveLength(1);
+  });
+
+  it('says why note_me refused a sign-in, or that it could not be reached', async () => {
+    const fake = new FakeNoteMe();
+    ctx = await setup({ sso: fake });
+    const code = async () => (await new Agent(ctx!.app).post('/auth/login', { email: NOK.email, password: 'x' })).body.error.code;
+    for (const [theirs, ours] of [
+      ['AUTH_RATE_LIMITED', 'RATE_LIMITED'],
+      ['ACCOUNT_SUSPENDED', 'AUTH_SUSPENDED'],
+      ['EMAIL_NOT_VERIFIED', 'AUTH_EMAIL_UNVERIFIED'],
+      ['SSO_CLIENT_INVALID', 'SSO_FAILED'],
+    ]) {
+      fake.refuse = theirs;
+      expect(await code(), theirs).toBe(ours);
+    }
+    fake.down = true;
+    expect(await code()).toBe('SSO_FAILED');
+  });
+
+  it('password sign-up, reset and change are off', async () => {
     const fake = new FakeNoteMe();
     ctx = await setup({ sso: fake });
     const a = new Agent(ctx!.app);
-    for (const path of ['/auth/register', '/auth/login', '/auth/forgot-password', '/auth/reset-password', '/auth/verify-email']) {
+    for (const path of ['/auth/register', '/auth/forgot-password', '/auth/reset-password', '/auth/verify-email']) {
       const r = await a.post(path, { email: 'x@example.com', password: 'password123', token: 't'.repeat(40) });
       expect(r.body.error.code, path).toBe('AUTH_SSO_ONLY');
     }

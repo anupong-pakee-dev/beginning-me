@@ -13,6 +13,8 @@ const th: Messages = {
     RATE_LIMITED: 'ลองบ่อยเกินไป กรุณารอสักครู่แล้วลองใหม่',
     AUTH_SSO_ONLY: 'การเข้าสู่ระบบใช้บัญชี note_me',
     SSO_FAILED: "เข้าสู่ระบบด้วย note_me ไม่สำเร็จ กรุณาลองอีกครั้ง",
+    AUTH_SUSPENDED: 'บัญชีนี้ถูกระงับการใช้งาน',
+    AUTH_EMAIL_UNVERIFIED: 'กรุณายืนยันอีเมลจากลิงก์ที่ส่งไปก่อนเข้าสู่ระบบ',
     NOTES_LINK_UNAVAILABLE: 'แนบโน้ตได้เมื่อเข้าสู่ระบบด้วย note_me',
     NOTES_UNREACHABLE: 'ติดต่อ note_me ไม่ได้ ยังไม่ได้บันทึกอะไร กรุณาลองอีกครั้ง',
     NOTE_ALREADY_LINKED: 'รายการนี้มีโน้ตแนบอยู่แล้ว',

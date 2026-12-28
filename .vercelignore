@@ -1,0 +1,10 @@
+# Never uploaded by `vercel deploy`: the local database, secrets and design files.
+/server/data
+/data
+.env
+.env.*
+!.env.example
+/design
+node_modules
+/web/dist
+/server/dist

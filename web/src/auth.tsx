@@ -5,14 +5,12 @@ import { applyLocale } from './i18n';
 interface AuthState {
   user: User | null;
   loading: boolean;
-  /** Set when sign-in goes through note_me. */
+  /** Set when accounts are shared with note_me. */
   sso: AuthConfig['sso'];
   /** Trial accounts with sample data are on offer. */
   demo: boolean;
   /** The server can send emails; without it there is no verification or password reset. */
   sendsEmail: boolean;
-  /** True after "sign out" on this page: don't sign straight back in through note_me. */
-  signedOut: boolean;
   setUser(u: User | null): void;
   refresh(): Promise<void>;
   logout(): Promise<void>;
@@ -26,7 +24,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [sso, setSso] = useState<AuthConfig['sso'] | undefined>(undefined);
   const [demo, setDemo] = useState(false);
   const [sendsEmail, setSendsEmail] = useState(true);
-  const [signedOut, setSignedOut] = useState(false);
 
   const setUser = useCallback((u: User | null) => {
     setUserState(u);
@@ -46,7 +43,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logout = useCallback(async () => {
     await api.logout().catch(() => {});
-    setSignedOut(true);
     setUserState(null);
   }, []);
 
@@ -63,7 +59,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [refresh]);
 
   return (
-    <Ctx.Provider value={{ user, loading: loading || sso === undefined, sso: sso ?? null, demo, sendsEmail, signedOut, setUser, refresh, logout }}>
+    <Ctx.Provider value={{ user, loading: loading || sso === undefined, sso: sso ?? null, demo, sendsEmail, setUser, refresh, logout }}>
       {children}
     </Ctx.Provider>
   );

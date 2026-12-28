@@ -70,21 +70,6 @@ function FormError({ err, fields }: { err: unknown; fields: string[] }) {
   return <Alert>{error(err)}</Alert>;
 }
 
-/** Sign-in through note_me: one button; sign-up and password reset also happen there. */
-function SsoLoginPage() {
-  const { t } = useTranslation();
-  const [params] = useSearchParams();
-  return (
-    <AuthShell title={t('auth.login.welcome')} subtitle={t('auth.sso.subtitle')}>
-      {params.get('sso_error') && <Alert>{t('auth.sso.error')}</Alert>}
-      <a className="btn btn-primary btn-block" href={ssoStartUrl('/')}>
-        {t('auth.sso.button')}
-      </a>
-      <p className="auth-links">{t('auth.sso.hint')}</p>
-    </AuthShell>
-  );
-}
-
 /** Straight in to a trial account with sample data, for people who want to look around first. */
 function DemoStart() {
   const { t } = useTranslation();
@@ -108,15 +93,12 @@ function DemoStart() {
   );
 }
 
+/** With SSO on, the same form signs in with the account shared with note_me; sign-up and password reset happen there. */
 export function LoginPage() {
-  const { sso } = useAuth();
-  return sso ? <SsoLoginPage /> : <PasswordLoginPage />;
-}
-
-function PasswordLoginPage() {
   const { t } = useTranslation();
   const locale = useLocale();
-  const { setUser, demo, sendsEmail } = useAuth();
+  const { setUser, demo, sendsEmail, sso } = useAuth();
+  const [params] = useSearchParams();
   const nav = useNavigate();
   const { field } = useErrorText();
   const [email, setEmail] = useState('');
@@ -128,7 +110,8 @@ function PasswordLoginPage() {
   });
 
   return (
-    <AuthShell title={t('auth.login.welcome')} subtitle={t('auth.login.subtitle')}>
+    <AuthShell title={t('auth.login.welcome')} subtitle={t(sso ? 'auth.sso.subtitle' : 'auth.login.subtitle')}>
+      {!err && params.get('sso_error') && <Alert>{t('auth.sso.error')}</Alert>}
       <form onSubmit={onSubmit} noValidate>
         <FormError err={err} fields={['email', 'password']} />
         <Field label={t('auth.email')} name="email" type="email" autoComplete="email" placeholder="you@example.com" required value={email} onChange={(e) => setEmail(e.target.value)} error={field(err, 'email')} />
@@ -139,7 +122,7 @@ function PasswordLoginPage() {
           autoComplete="current-password"
           required
           revealable
-          labelAside={!sendsEmail ? undefined : <Link to="/forgot-password">{t('auth.login.forgot')}</Link>}
+          labelAside={sso || !sendsEmail ? undefined : <Link to="/forgot-password">{t('auth.login.forgot')}</Link>}
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           error={field(err, 'password')}
@@ -149,7 +132,13 @@ function PasswordLoginPage() {
         </BusyButton>
       </form>
       <p className="auth-links">
-        {t('auth.login.noAccount')} <Link to="/register">{t('auth.login.toRegister')}</Link>
+        {sso ? (
+          <a href={ssoStartUrl('/')}>{t('auth.sso.button')}</a>
+        ) : (
+          <>
+            {t('auth.login.noAccount')} <Link to="/register">{t('auth.login.toRegister')}</Link>
+          </>
+        )}
       </p>
       {demo && <DemoStart />}
     </AuthShell>

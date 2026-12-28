@@ -17,6 +17,8 @@ export interface SsoGrant {
 
 /** Server-to-server calls to note_me (the identity provider). Swapped for a fake in tests. */
 export interface SsoClient {
+  /** Checks the email and password typed on this app's own sign-in page. Throws SsoError with note_me's code when refused. */
+  signIn(input: { email: string; password: string; ip: string; userAgent?: string }): Promise<SsoGrant>;
   /** Trades the one-time code from the callback for the account and a note_me session id. */
   exchange(code: string, codeVerifier: string): Promise<SsoGrant>;
   /** 'inactive' when note_me ended the session (sign-out, password change, suspension…). Throws when note_me cannot be reached. */
@@ -27,7 +29,15 @@ export interface SsoClient {
   createNote(sessionId: string, note: NewNote): Promise<string>;
 }
 
-export class SsoError extends Error {}
+export class SsoError extends Error {
+  constructor(
+    message: string,
+    /** note_me's error code, when it answered. */
+    readonly code?: string,
+  ) {
+    super(message);
+  }
+}
 
 /** A note made in note_me: plain text, or a to-do list when `items` is given. */
 export interface NewNote {
@@ -56,16 +66,25 @@ export function authorizeUrl(cfg: SsoConfig, state: string, challenge: string): 
 export class HttpSsoClient implements SsoClient {
   constructor(private cfg: SsoConfig) {}
 
-  private async post<T>(path: string, body: Record<string, unknown>): Promise<T> {
+  private async post<T>(path: string, body: Record<string, unknown>, timeoutMs = 5000): Promise<T> {
     const res = await fetch(`${this.cfg.internalUrl}/api/v1${path}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'note-me' },
       body: JSON.stringify({ client_id: this.cfg.clientId, client_secret: this.cfg.clientSecret, ...body }),
-      signal: AbortSignal.timeout(5000),
+      signal: AbortSignal.timeout(timeoutMs),
     });
     const data = (await res.json().catch(() => ({}))) as T & { error?: { code?: string } };
-    if (!res.ok) throw new SsoError(`note_me ${path} → ${res.status} ${data.error?.code ?? ''}`.trim());
+    if (!res.ok) throw new SsoError(`note_me ${path} → ${res.status} ${data.error?.code ?? ''}`.trim(), data.error?.code);
     return data;
+  }
+
+  async signIn(input: { email: string; password: string; ip: string; userAgent?: string }): Promise<SsoGrant> {
+    const r = await this.post<{ session_id: string; user: SsoUser }>(
+      '/sso/login',
+      { email: input.email, password: input.password, ip: input.ip, user_agent: input.userAgent },
+      15_000, // note_me may be waking up, and checks the password slowly on purpose
+    );
+    return { sessionId: r.session_id, user: r.user };
   }
 
   async exchange(code: string, codeVerifier: string): Promise<SsoGrant> {

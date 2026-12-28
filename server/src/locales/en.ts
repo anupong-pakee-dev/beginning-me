@@ -11,6 +11,8 @@ const en = {
     RATE_LIMITED: 'Too many attempts. Please wait a moment and try again.',
     AUTH_SSO_ONLY: 'Sign-in is handled by your note_me account.',
     SSO_FAILED: "Signing in with note_me didn't work. Please try again.",
+    AUTH_SUSPENDED: 'This account is suspended.',
+    AUTH_EMAIL_UNVERIFIED: 'Confirm your email with the link we sent before signing in.',
     NOTES_LINK_UNAVAILABLE: 'Notes can be attached when you sign in with note_me.',
     NOTES_UNREACHABLE: "Couldn't reach note_me, so nothing was saved. Please try again.",
     NOTE_ALREADY_LINKED: 'This entry already has a note.',

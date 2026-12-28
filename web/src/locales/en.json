@@ -87,9 +87,8 @@
     "hidePassword": "Hide password",
     "features": "What you can do in the app",
     "sso": {
-      "subtitle": "Use your note_me account, the same one as the notes app",
-      "button": "Sign in with note_me",
-      "hint": "No account yet? Press the button above, then choose \"Sign up\" on the note_me page",
+      "subtitle": "Use the same email and password as note_me",
+      "button": "Continue with the account signed in at note_me",
       "error": "Signing in with note_me didn't work. Please try again."
     }
   },

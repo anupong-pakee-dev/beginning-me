@@ -1,19 +1,27 @@
 import { randomUUID } from 'node:crypto';
 import type { EmailService } from '../../shared/email/index.js';
-import { AppError } from '../../shared/errors.js';
+import { AppError, type ErrorCode } from '../../shared/errors.js';
 import type { EventBus } from '../../shared/events.js';
 import type { PublicUser } from '../../shared/http.js';
 import type { Locale } from '../../shared/i18n.js';
 import { getDummyHash, hashPassword, randomToken, sha256, verifyPassword } from '../../shared/security.js';
 import type { Clock } from '../../shared/time.js';
 import type { AuthRepo, UserRow } from './repo.js';
-import type { SsoClient, SsoGrant, SsoUser } from './sso.js';
+import { SsoError, type SsoClient, type SsoGrant, type SsoUser } from './sso.js';
 
 export const VERIFY_TOKEN_TTL_MS = 24 * 60 * 60 * 1000; // ≈ 24 hours
 export const RESET_TOKEN_TTL_MS = 30 * 60 * 1000; // ≈ 30 minutes
 
 /** How long a trial account (demo mode) lasts. */
 export const DEMO_DAYS = 7;
+
+/** note_me's reasons for refusing a sign-in that the person can do something about. */
+const SSO_SIGN_IN_ERRORS: Record<string, ErrorCode> = {
+  AUTH_INVALID_CREDENTIALS: 'AUTH_INVALID_CREDENTIALS',
+  AUTH_RATE_LIMITED: 'RATE_LIMITED',
+  ACCOUNT_SUSPENDED: 'AUTH_SUSPENDED',
+  EMAIL_NOT_VERIFIED: 'AUTH_EMAIL_UNVERIFIED',
+};
 
 /** Fills a new trial account with sample data. */
 export type DemoSeed = (userId: string, locale: Locale) => Promise<void>;
@@ -105,6 +113,23 @@ export class AuthService {
       await this.d.events.emit('user.registered', { userId: user.id });
     }
     return { user: toPublicUser(user), sessionToken: await this.startSession(user.id, userAgent, grant.sessionId) };
+  }
+
+  /** This app's own sign-in page while accounts live at note_me, which checks the password. */
+  async ssoPasswordSignIn(input: { email: string; password: string; ip: string; locale?: Locale }, userAgent?: string): Promise<SessionResult> {
+    let grant: SsoGrant;
+    try {
+      grant = await this.d.sso!.signIn({ email: input.email, password: input.password, ip: input.ip, userAgent });
+    } catch (err) {
+      const known = err instanceof SsoError && err.code ? SSO_SIGN_IN_ERRORS[err.code] : undefined;
+      if (known) throw new AppError(known);
+      this.d.log?.('note_me sign-in failed', err);
+      throw new AppError('SSO_FAILED');
+    }
+    const result = await this.ssoSignIn(grant, userAgent);
+    if (!input.locale || input.locale === result.user.locale) return result;
+    const user = await this.d.repo.updateUser(result.user.id, { locale: input.locale }, this.now());
+    return user ? { ...result, user: toPublicUser(user) } : result;
   }
 
   /** The budget account linked to a note_me account, for calls from note_me's server. */
