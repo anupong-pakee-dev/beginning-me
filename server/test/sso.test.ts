@@ -43,6 +43,14 @@ class FakeNoteMe implements SsoClient {
     return { sessionId, user: a.user };
   }
 
+  handoffs: { sessionId: string; challenge: string }[] = [];
+
+  async handoff(sessionId: string, challenge: string) {
+    if (this.down || !this.sessions.get(sessionId)?.active) throw new Error('refused');
+    this.handoffs.push({ sessionId, challenge });
+    return 'handoff-code';
+  }
+
   async exchange(code: string, verifier: string) {
     const c = this.codes.get(code);
     this.codes.delete(code);
@@ -108,8 +116,8 @@ describe('sign-in through note_me', () => {
     const config = (await new Agent(ctx!.app).get('/auth/config')).body;
     expect(config.sso).toMatchObject({
       provider: 'note_me',
-      appUrl: 'https://notes.test/',
-      accountUrl: 'https://notes.test/#/settings',
+      appUrl: 'https://notes.test/sso/enter',
+      accountUrl: 'https://notes.test/sso/enter#/settings',
     });
 
     const res = await ctx!.app.inject({ method: 'GET', url: '/api/v1/auth/sso/start' });
@@ -220,6 +228,27 @@ describe('sign-in through note_me', () => {
     }
     fake.down = true;
     expect(await code()).toBe('SSO_FAILED');
+  });
+
+  it('opens note_me signed in, only for someone signed in here through note_me', async () => {
+    const fake = new FakeNoteMe();
+    ctx = await setup({ sso: fake });
+    const state = 's'.repeat(43);
+    const challenge = 'c'.repeat(43);
+    const go = async (cookies: Record<string, string>, query = `state=${state}&code_challenge=${challenge}`) => {
+      const r = await ctx!.app.inject({ method: 'GET', url: `/api/v1/auth/sso/notes?${query}`, cookies });
+      expect(r.statusCode).toBe(302);
+      return r.headers.location;
+    };
+    const failed = 'https://notes.test/sso/enter#error=1';
+    expect(await go({})).toBe(failed);
+
+    const { agent } = await ssoLogin(fake);
+    expect(await go(agent.jar)).toBe(`https://notes.test/sso/enter#code=handoff-code&state=${state}`);
+    expect(fake.handoffs).toEqual([{ sessionId: [...fake.sessions.keys()][0], challenge }]);
+    expect(await go(agent.jar, `state=${state}&code_challenge=https://evil.test`)).toBe(failed);
+    fake.down = true;
+    expect(await go(agent.jar)).toBe(failed);
   });
 
   it('password sign-up, reset and change are off', async () => {

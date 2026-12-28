@@ -49,9 +49,9 @@ export function authRoutes(deps: {
       sso: sso
         ? {
             provider: 'note_me',
-            /** note_me's notes page, for the app switcher. */
-            appUrl: `${sso.config.issuer}/`,
-            accountUrl: `${sso.config.issuer}/#/settings`,
+            /** Opens note_me signed in as this person (it comes by /sso/notes below); add #/note/<id> for one note. */
+            appUrl: `${sso.config.issuer}/sso/enter`,
+            accountUrl: `${sso.config.issuer}/sso/enter#/settings`,
             registerUrl: `${sso.config.issuer}/register`,
             forgotUrl: `${sso.config.issuer}/forgot-password`,
           }
@@ -107,6 +107,24 @@ export function authRoutes(deps: {
           return fail();
         }
         return reply.redirect(safeNext(saved.next));
+      });
+
+      /**
+       * On the way to note_me: its page sends the browser here to be signed in there too. The code goes
+       * only to note_me, in the fragment, and works only for the page that made the challenge.
+       */
+      app.get('/sso/notes', async (req, reply) => {
+        const q = req.query as { state?: unknown; code_challenge?: unknown };
+        const back = (params: Record<string, string>) => reply.redirect(`${sso.config.issuer}/sso/enter#${new URLSearchParams(params)}`);
+        const valid = (v: unknown): v is string => typeof v === 'string' && /^[\w-]{43}$/.test(v);
+        if (!req.user || !req.ssoSessionId || !valid(q.state) || !valid(q.code_challenge)) return back({ error: '1' });
+        try {
+          await limiter.hit(`handoff:${req.user.id}`, 60, 15 * MIN);
+          return back({ code: await sso.client.handoff(req.ssoSessionId, q.code_challenge), state: q.state });
+        } catch (err) {
+          req.log.warn({ err }, 'opening note_me signed in failed');
+          return back({ error: '1' });
+        }
       });
     }
 

@@ -25,6 +25,8 @@ export interface SsoClient {
   check(sessionId: string): Promise<{ active: true; user: SsoUser } | { active: false }>;
   /** Ends the note_me session that belongs to this sign-in. */
   revoke(sessionId: string): Promise<void>;
+  /** A one-time code that signs the person in at note_me, for the browser holding the PKCE verifier. */
+  handoff(sessionId: string, codeChallenge: string): Promise<string>;
   /** Creates a note in the person's note_me account and returns its id. */
   createNote(sessionId: string, note: NewNote): Promise<string>;
 }
@@ -103,6 +105,10 @@ export class HttpSsoClient implements SsoClient {
 
   async revoke(sessionId: string): Promise<void> {
     await this.post('/sso/revoke', { session_id: sessionId });
+  }
+
+  async handoff(sessionId: string, codeChallenge: string): Promise<string> {
+    return (await this.post<{ code: string }>('/sso/handoff', { session_id: sessionId, code_challenge: codeChallenge })).code;
   }
 
   async createNote(sessionId: string, note: NewNote): Promise<string> {
