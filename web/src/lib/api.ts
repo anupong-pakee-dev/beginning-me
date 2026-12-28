@@ -20,9 +20,6 @@ export interface AuthConfig {
   email: boolean;
 }
 
-/** Full-page address that starts sign-in at note_me and comes back to `next`. */
-export const ssoStartUrl = (next = '/') => `/api/v1/auth/sso/start?next=${encodeURIComponent(next)}`;
-
 export type EntryType = 'income' | 'expense';
 
 export interface Entry {

@@ -9,7 +9,7 @@ import { Icon } from '../components/Icon';
 import { PetalRain } from '../components/PetalRain';
 import { SiteFooter } from '../components/SiteFooter';
 import { useLocale } from '../i18n';
-import { api, ApiError, ssoStartUrl } from '../lib/api';
+import { api, ApiError } from '../lib/api';
 import { BusyButton, Loading } from '../components/Loading';
 
 function AuthShell({ title, subtitle, children, seed }: { title: string; subtitle?: string; children: ReactNode; seed?: number }) {
@@ -131,15 +131,11 @@ export function LoginPage() {
           {t('auth.login.submit')}
         </BusyButton>
       </form>
-      <p className="auth-links">
-        {sso ? (
-          <a href={ssoStartUrl('/')}>{t('auth.sso.button')}</a>
-        ) : (
-          <>
-            {t('auth.login.noAccount')} <Link to="/register">{t('auth.login.toRegister')}</Link>
-          </>
-        )}
-      </p>
+      {!sso && (
+        <p className="auth-links">
+          {t('auth.login.noAccount')} <Link to="/register">{t('auth.login.toRegister')}</Link>
+        </p>
+      )}
       {demo && <DemoStart />}
     </AuthShell>
   );

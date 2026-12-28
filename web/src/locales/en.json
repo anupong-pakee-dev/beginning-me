@@ -88,7 +88,6 @@
     "features": "What you can do in the app",
     "sso": {
       "subtitle": "Use the same email and password as note_me",
-      "button": "Continue with the account signed in at note_me",
       "error": "Signing in with note_me didn't work. Please try again."
     }
   },
