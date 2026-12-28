@@ -955,3 +955,8 @@ td.negative { color: var(--neg); font-weight: 600; }
   .blossom-loading .blossom-petals path { animation-name: petal-fade; }
   @keyframes petal-fade { 0%, 100% { opacity: 0.3; } 45% { opacity: 1; } }
 }
+
+/* ---------- shown instead of an empty page when something failed ---------- */
+.crash { min-height: 100vh; min-height: 100dvh; box-sizing: border-box; padding: 2rem 1.5rem; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.75rem; text-align: center; }
+.crash h1, .crash p { margin: 0; }
+.crash p { max-width: 26rem; color: var(--muted); line-height: 1.6; }

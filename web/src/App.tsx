@@ -5,6 +5,7 @@ import { ConfirmHost } from './components/ConfirmDialog';
 import { Layout } from './components/Layout';
 import { Loading } from './components/Loading';
 import { ConnectionNotices, Notices } from './components/Notices';
+import { loadChunk } from './lib/loadChunk';
 import { NotFound } from './pages/NotFound';
 import { Dashboard } from './pages/Dashboard';
 import { ForgotPasswordPage, LoginPage, RegisterPage, ResetPasswordPage, VerifyEmailPage } from './pages/AuthPages';
@@ -14,7 +15,7 @@ import { Savings } from './pages/Savings';
 import { Settings } from './pages/Settings';
 
 // Recharts is most of the bundle: load it only when the chart page opens.
-const Charts = lazy(() => import('./pages/Charts').then((m) => ({ default: m.Charts })));
+const Charts = lazy(() => loadChunk(() => import('./pages/Charts')).then((m) => ({ default: m.Charts })));
 
 function RequireAuth({ children }: { children: ReactNode }) {
   const { user, loading } = useAuth();

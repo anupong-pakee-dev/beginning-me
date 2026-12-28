@@ -525,5 +525,10 @@
     "moved": "Moved {{name}} to {{n}} of {{total}}",
     "grip": "Drag to arrange, or to the bottom of the screen to delete",
     "hintGoals": "Drag to arrange your goals, or to the bottom of the screen to delete"
+  },
+  "crash": {
+    "title": "This page could not be opened",
+    "body": "There may be a new version or a connection problem. Everything you saved is safe. Try loading the page again.",
+    "reload": "Load the page again"
   }
 }
