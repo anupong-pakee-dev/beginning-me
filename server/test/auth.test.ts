@@ -178,6 +178,7 @@ describe('account settings', () => {
   it('changes locale and rejects unknown values', async () => {
     ctx = await setup();
     const a = await registered(ctx.app);
+    expect((await a.patch('/account/settings', { locale: 'ja' })).body.user.locale).toBe('ja');
     expect((await a.patch('/account/settings', { locale: 'en' })).body.user.locale).toBe('en');
     const bad = await a.patch('/account/settings', { locale: 'fr' });
     expect(bad.status).toBe(400);
@@ -189,7 +190,7 @@ describe('account settings', () => {
 describe('migrations', () => {
   it('can be rolled back and re-applied', async () => {
     ctx = await setup();
-    expect(await migrateDown(ctx.db, 9)).toEqual(['009_savings_position', '008_entry_position', '007_rate_limits', '006_note_items_and_savings', '005_note_links', '004_sso', '003_savings_target_month', '002_savings', '001_init']);
-    expect(await migrateUp(ctx.db)).toEqual(['001_init', '002_savings', '003_savings_target_month', '004_sso', '005_note_links', '006_note_items_and_savings', '007_rate_limits', '008_entry_position', '009_savings_position']);
+    expect(await migrateDown(ctx.db, 10)).toEqual(['010_locale_ja', '009_savings_position', '008_entry_position', '007_rate_limits', '006_note_items_and_savings', '005_note_links', '004_sso', '003_savings_target_month', '002_savings', '001_init']);
+    expect(await migrateUp(ctx.db)).toEqual(['001_init', '002_savings', '003_savings_target_month', '004_sso', '005_note_links', '006_note_items_and_savings', '007_rate_limits', '008_entry_position', '009_savings_position', '010_locale_ja']);
   });
 });

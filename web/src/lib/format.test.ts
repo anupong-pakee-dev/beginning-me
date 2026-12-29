@@ -6,14 +6,18 @@ import {
   currentMonth,
   detectLocale,
   displayYear,
+  dayOption,
   formatDate,
+  formatDay,
   formatMoney,
   formatMonthAxis,
   formatMonthTitle,
+  monthName,
   parseAmount,
   toCeYear,
   todayIso,
   dayInMonth,
+  yearOption,
 } from './format';
 
 describe('dates by language', () => {
@@ -24,6 +28,16 @@ describe('dates by language', () => {
     expect(formatDate('2026-12-02', 'en')).toBe('2 Dec 2026');
     expect(formatMonthAxis('2026-12', 'th')).toBe('ธ.ค. 69');
     expect(formatMonthAxis('2026-12', 'en')).toBe('Dec 26');
+  });
+
+  it('Japanese shows CE years in year-month-day order', () => {
+    expect(formatMonthTitle('2026-12', 'ja')).toBe('2026年12月');
+    expect(formatDate('2026-12-02', 'ja')).toBe('2026年12月2日');
+    expect(formatDay('2026-12-24', 'ja')).toBe('12月24日(木)');
+    expect(formatMonthAxis('2026-12', 'ja')).toBe('26年12月');
+    expect([yearOption(2026, 'ja'), monthName(11, 'ja'), dayOption(2, 'ja')]).toEqual(['2026年', '12月', '2日']);
+    expect([yearOption(2026, 'th'), dayOption(2, 'en')]).toEqual(['2569', '2']);
+    expect(formatMoney(123450, 'ja')).toBe('฿1,234.50');
   });
 
   it('the date never shifts across time zones (1st and last day)', () => {
@@ -49,6 +63,7 @@ describe('dates by language', () => {
 
   it('detects language and falls back to Thai', () => {
     expect(detectLocale(['en-US'])).toBe('en');
+    expect(detectLocale(['ja-JP', 'en'])).toBe('ja');
     expect(detectLocale(['fr-FR', 'de'])).toBe('th');
   });
 });
@@ -65,6 +80,7 @@ describe('money', () => {
     expect(parseAmount('1,234.50')).toBe(123450);
     expect(parseAmount('0.29')).toBe(29);
     expect(parseAmount('150')).toBe(15000);
+    expect(parseAmount('１，２３４．５')).toBe(123450); // full-width, from a Japanese keyboard
     expect(parseAmount('0')).toBeNull();
     expect(parseAmount('-5')).toBeNull();
     expect(parseAmount('1.234')).toBeNull();

@@ -52,7 +52,13 @@ export function LanguageSwitcher({ full = false }: { full?: boolean }) {
           className={`${full ? 'seg' : ''} ${l === locale ? 'active' : ''}`}
           onClick={() => void choose(l)}
         >
-          {full ? `${t(`lang.${l}`)} · ${t(`lang.era_${l}`)}` : l.toUpperCase()}
+          {full ? (
+            <span>
+              <span className="nowrap">{t(`lang.${l}`)} ·</span> <span className="nowrap">{t(`lang.era_${l}`)}</span>
+            </span>
+          ) : (
+            l.toUpperCase()
+          )}
         </button>
       ))}
     </div>

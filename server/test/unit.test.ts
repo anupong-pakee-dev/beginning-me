@@ -53,10 +53,12 @@ describe('i18n', () => {
     expect(localeFromHeader('th-TH')).toBe('th');
     expect(localeFromHeader('fr-FR,de;q=0.8')).toBe('th');
     expect(localeFromHeader('fr;q=0.9,en;q=0.5')).toBe('en');
+    expect(localeFromHeader('ja-JP,ja;q=0.9,en;q=0.5')).toBe('ja');
     expect(localeFromHeader(undefined)).toBe('th');
   });
   it('translates with params', () => {
     expect(t('en', 'fields.FIELD_TOO_LONG', { max: 100 })).toBe('Must be at most 100 characters.');
+    expect(t('ja', 'errors.AUTH_INVALID_CREDENTIALS')).toBe('メールアドレスまたはパスワードが違います。');
     expect(t('th', 'errors.AUTH_INVALID_CREDENTIALS')).toBe('อีเมลหรือรหัสผ่านไม่ถูกต้อง');
   });
   it('email has plain text and HTML in the chosen language', () => {

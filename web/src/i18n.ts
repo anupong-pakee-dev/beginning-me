@@ -1,15 +1,16 @@
 import i18n from 'i18next';
 import { initReactI18next, useTranslation } from 'react-i18next';
 import en from './locales/en.json';
+import ja from './locales/ja.json';
 import th from './locales/th.json';
 import { setApiLocale } from './lib/api';
-import { detectLocale, type Locale } from './lib/format';
+import { detectLocale, isLocale, type Locale } from './lib/format';
 
 const STORAGE_KEY = 'locale';
 
 function initialLocale(): Locale {
   const saved = localStorage.getItem(STORAGE_KEY);
-  return saved === 'th' || saved === 'en' ? saved : detectLocale();
+  return isLocale(saved) ? saved : detectLocale();
 }
 
 const lng = initialLocale();
@@ -17,7 +18,7 @@ setApiLocale(lng);
 document.documentElement.lang = lng;
 
 void i18n.use(initReactI18next).init({
-  resources: { th: { translation: th }, en: { translation: en } },
+  resources: { th: { translation: th }, en: { translation: en }, ja: { translation: ja } },
   lng,
   fallbackLng: 'th',
   interpolation: { escapeValue: false }, // React escapes output itself
@@ -33,7 +34,7 @@ export async function applyLocale(l: Locale) {
 
 export function useLocale(): Locale {
   const { i18n: inst } = useTranslation();
-  return (inst.resolvedLanguage === 'en' ? 'en' : 'th') as Locale;
+  return isLocale(inst.resolvedLanguage) ? inst.resolvedLanguage : 'th';
 }
 
 export default i18n;

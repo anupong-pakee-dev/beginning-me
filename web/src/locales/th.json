@@ -18,8 +18,10 @@
     "label": "ภาษา",
     "th": "ไทย",
     "en": "English",
+    "ja": "日本語",
     "era_th": "พ.ศ.",
-    "era_en": "ค.ศ."
+    "era_en": "ค.ศ.",
+    "era_ja": "ค.ศ."
   },
   "common": {
     "loading": "กำลังโหลด…",

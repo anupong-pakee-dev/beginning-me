@@ -3,7 +3,7 @@ import type { EmailService } from '../../shared/email/index.js';
 import { AppError, type ErrorCode } from '../../shared/errors.js';
 import type { EventBus } from '../../shared/events.js';
 import type { PublicUser } from '../../shared/http.js';
-import type { Locale } from '../../shared/i18n.js';
+import { DEFAULT_LOCALE, isLocale, type Locale } from '../../shared/i18n.js';
 import { getDummyHash, hashPassword, randomToken, sha256, verifyPassword } from '../../shared/security.js';
 import type { Clock } from '../../shared/time.js';
 import type { AuthRepo, UserRow } from './repo.js';
@@ -108,7 +108,7 @@ export class AuthService {
       if (byEmail?.ssoSubject) throw new AppError('SSO_FAILED'); // already linked to a different note_me account
       user = byEmail
         ? await this.d.repo.linkSso(byEmail.id, sso.id, this.now())
-        : await this.d.repo.createSsoUser({ email, locale: sso.locale === 'en' ? 'en' : 'th', subject: sso.id }, this.now());
+        : await this.d.repo.createSsoUser({ email, locale: isLocale(sso.locale) ? sso.locale : DEFAULT_LOCALE, subject: sso.id }, this.now());
       if (!user) throw new AppError('SSO_FAILED');
       await this.d.events.emit('user.registered', { userId: user.id });
     }

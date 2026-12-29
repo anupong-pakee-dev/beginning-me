@@ -58,7 +58,7 @@ export function perDayLeft(balance: number, today: string): { amount: number; da
 export function amountOf(text: string): number | null {
   const plain = parseAmount(text);
   if (plain !== null) return plain;
-  if (![...text.trim().slice(1)].some((ch) => toOp(ch))) return null;
+  if (![...text.normalize('NFKC').trim().slice(1)].some((ch) => toOp(ch))) return null;
   const result = evaluate(text);
   return result === null ? null : parseAmount(resultToInput(result));
 }
@@ -67,7 +67,7 @@ export type PadKey = '0' | '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9' |
 
 /** The amount after a press on the phone keypad: at most 9 digits and 2 decimals per figure. */
 export function pressPad(text: string, key: PadKey): string {
-  const s = text.replace(/[,\s฿]/g, '');
+  const s = text.normalize('NFKC').replace(/[,\s฿]/g, '');
   if (key === 'del') return s.slice(0, -1);
   if (key === '=') {
     const satang = amountOf(s);

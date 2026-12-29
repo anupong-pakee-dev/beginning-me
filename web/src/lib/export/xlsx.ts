@@ -1,3 +1,4 @@
+import type { Locale } from '../format';
 import type { Report } from './report';
 
 // A small .xlsx writer: styled sheets in an uncompressed zip. Enough for the ledger table,
@@ -74,12 +75,12 @@ export const excelDate = (iso: string) => Date.parse(iso) / 86_400_000 + 25_569;
 // Indexes into cellXfs below.
 const S = { text: 0, title: 1, muted: 2, head: 3, headRight: 4, date: 5, money: 6, total: 7, totalMoney: 8, wrap: 9, section: 10 };
 
-function styles(thai: boolean) {
+function styles(locale: Locale) {
   // 0x07 = Thai Buddhist calendar, so Excel shows พ.ศ. while the cell stays a real date.
-  const date = thai ? '[$-107041E]d mmm yyyy;@' : 'd mmm yyyy;@';
+  const date = { th: '[$-107041E]d mmm yyyy;@', en: 'd mmm yyyy;@', ja: 'yyyy"年"m"月"d"日";@' }[locale];
   const xf = (font: number, fill: number, border: number, fmt = 0, align = '') =>
     `<xf numFmtId="${fmt}" fontId="${font}" fillId="${fill}" borderId="${border}" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1"${align ? ` applyAlignment="1"><alignment ${align}/></xf>` : '/>'}`;
-  const font = (more: string, size = 11) => `<font>${more.includes('<b/>') ? '<b/>' : ''}<sz val="${size}"/>${more.replace('<b/>', '')}<name val="Tahoma"/><family val="2"/></font>`;
+  const font = (more: string, size = 11) => `<font>${more.includes('<b/>') ? '<b/>' : ''}<sz val="${size}"/>${more.replace('<b/>', '')}<name val="${locale === 'ja' ? 'Yu Gothic' : 'Tahoma'}"/><family val="2"/></font>`;
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="2"><numFmt numFmtId="164" formatCode="${esc(date)}"/><numFmt numFmtId="165" formatCode="#,##0.00;[Red]\\-#,##0.00"/></numFmts><fonts count="5">${font('')}${font('<b/><color rgb="FFBE185D"/>', 15)}${font('<color rgb="FF765C69"/>')}${font('<b/>')}${font('<b/><color rgb="FFBE185D"/>', 12)}</fonts><fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFCD5E4"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFDF0F5"/></patternFill></fill></fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left/><right/><top/><bottom style="thin"><color rgb="FFF2DDE6"/></bottom><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="11">${[
     xf(0, 0, 0),
@@ -199,7 +200,7 @@ export function reportToXlsx(r: Report): Uint8Array<ArrayBuffer> {
       'xl/_rels/workbook.xml.rels',
       `${head}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((_, i) => `<Relationship Id="rId${i + 1}" Type="${rel}/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('')}<Relationship Id="rId${sheets.length + 1}" Type="${rel}/styles" Target="styles.xml"/></Relationships>`,
     ],
-    ['xl/styles.xml', styles(r.locale === 'th')],
+    ['xl/styles.xml', styles(r.locale)],
     ...sheets.map(([, xml], i): [string, string] => [`xl/worksheets/sheet${i + 1}.xml`, xml]),
   ]);
 }

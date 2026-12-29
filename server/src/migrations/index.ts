@@ -196,4 +196,16 @@ export const migrations: Migration[] = [
       ALTER TABLE savings_goals DROP COLUMN IF EXISTS position;
     `,
   },
+  {
+    id: '010_locale_ja',
+    up: `
+      ALTER TABLE users DROP CONSTRAINT users_locale_check;
+      ALTER TABLE users ADD CONSTRAINT users_locale_check CHECK (locale IN ('th', 'en', 'ja'));
+    `,
+    down: `
+      UPDATE users SET locale = 'en' WHERE locale = 'ja';
+      ALTER TABLE users DROP CONSTRAINT users_locale_check;
+      ALTER TABLE users ADD CONSTRAINT users_locale_check CHECK (locale IN ('th', 'en'));
+    `,
+  },
 ];

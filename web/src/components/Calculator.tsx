@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocale } from '../i18n';
 import { evaluate, formatResult, resultToInput, toOp, unusableReason, type Op } from '../lib/calc';
-import { parseAmount } from '../lib/format';
+import { numberLocale, parseAmount } from '../lib/format';
 
 const OP_LABEL: Record<Op, string> = { '+': '+', '-': '−', '×': '×', '÷': '÷' };
 
@@ -11,12 +11,12 @@ export function Calculator({ id, initial, onUse, onClose }: { id: string; initia
   const { t } = useTranslation();
   const locale = useLocale();
   // Start from what's already in the field, so "500" can become "500+250".
-  const [expr, setExpr] = useState(() => (parseAmount(initial) !== null ? initial.replace(/[,\s฿]/g, '') : ''));
+  const [expr, setExpr] = useState(() => (parseAmount(initial) !== null ? initial.normalize('NFKC').replace(/[,\s฿]/g, '') : ''));
   const panel = useRef<HTMLDivElement>(null);
   const result = evaluate(expr);
   const usable = result !== null && parseAmount(resultToInput(result)) !== null;
   const reason = usable ? null : unusableReason(expr);
-  const nf = new Intl.NumberFormat(locale === 'th' ? 'th-TH' : 'en-US', { maximumFractionDigits: 2 });
+  const nf = new Intl.NumberFormat(numberLocale[locale], { maximumFractionDigits: 2 });
 
   useEffect(() => {
     panel.current?.focus();

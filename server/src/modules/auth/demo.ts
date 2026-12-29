@@ -16,20 +16,20 @@ interface Sample {
 const MONTHS = 6;
 
 const ENTRIES: Sample[] = [
-  { type: 'income', day: 1, name: { th: 'เงินเดือน', en: 'Salary' }, baht: [28000, 28000, 28000, 30000, 30000, 30000] },
-  { type: 'income', day: 12, name: { th: 'งานเสริม', en: 'Side job' }, baht: [0, 3500, 0, 2800, 4200, 3000] },
-  { type: 'expense', day: 1, name: { th: 'ค่าเช่าห้อง', en: 'Rent' }, baht: [7500, 7500, 7500, 7500, 7500, 7500] },
-  { type: 'expense', day: 3, name: { th: 'ของใช้ในบ้าน', en: 'Groceries' }, baht: [2850, 2400, 3100, 2650, 2900, 2550] },
-  { type: 'expense', day: 5, name: { th: 'ค่าน้ำค่าไฟ', en: 'Utilities' }, baht: [1480, 1620, 1390, 1270, 1150, 1090] },
-  { type: 'expense', day: 8, name: { th: 'ค่าเดินทาง', en: 'Transport' }, baht: [1350, 1200, 1500, 1280, 1400, 1100] },
-  { type: 'expense', day: 10, name: { th: 'ค่าอาหาร', en: 'Eating out' }, baht: [6200, 5800, 6900, 5400, 5900, 4800] },
-  { type: 'expense', day: 18, name: { th: 'ซื้อเสื้อผ้า', en: 'Clothes' }, baht: [0, 1290, 0, 890, 0, 650] },
-  { type: 'expense', day: 20, name: { th: 'ซ่อมรถ', en: 'Car repair' }, baht: [0, 0, 9800, 0, 0, 0] },
+  { type: 'income', day: 1, name: { th: 'เงินเดือน', en: 'Salary', ja: '給料' }, baht: [28000, 28000, 28000, 30000, 30000, 30000] },
+  { type: 'income', day: 12, name: { th: 'งานเสริม', en: 'Side job', ja: '副業' }, baht: [0, 3500, 0, 2800, 4200, 3000] },
+  { type: 'expense', day: 1, name: { th: 'ค่าเช่าห้อง', en: 'Rent', ja: '家賃' }, baht: [7500, 7500, 7500, 7500, 7500, 7500] },
+  { type: 'expense', day: 3, name: { th: 'ของใช้ในบ้าน', en: 'Groceries', ja: '日用品' }, baht: [2850, 2400, 3100, 2650, 2900, 2550] },
+  { type: 'expense', day: 5, name: { th: 'ค่าน้ำค่าไฟ', en: 'Utilities', ja: '水道・光熱費' }, baht: [1480, 1620, 1390, 1270, 1150, 1090] },
+  { type: 'expense', day: 8, name: { th: 'ค่าเดินทาง', en: 'Transport', ja: '交通費' }, baht: [1350, 1200, 1500, 1280, 1400, 1100] },
+  { type: 'expense', day: 10, name: { th: 'ค่าอาหาร', en: 'Eating out', ja: '食費' }, baht: [6200, 5800, 6900, 5400, 5900, 4800] },
+  { type: 'expense', day: 18, name: { th: 'ซื้อเสื้อผ้า', en: 'Clothes', ja: '洋服' }, baht: [0, 1290, 0, 890, 0, 650] },
+  { type: 'expense', day: 20, name: { th: 'ซ่อมรถ', en: 'Car repair', ja: '車の修理' }, baht: [0, 0, 9800, 0, 0, 0] },
 ];
 
 const GOALS: { name: Name; target: number; targetInMonths: number | null; deposits: number[] }[] = [
-  { name: { th: 'เที่ยวญี่ปุ่น', en: 'Trip to Japan' }, target: 40000, targetInMonths: 5, deposits: [3000, 3000, 0, 4000, 5000, 4000] },
-  { name: { th: 'เงินสำรองฉุกเฉิน', en: 'Emergency fund' }, target: 60000, targetInMonths: null, deposits: [2000, 2000, 1000, 2000, 2000, 2000] },
+  { name: { th: 'เที่ยวญี่ปุ่น', en: 'Trip to Japan', ja: '日本旅行' }, target: 40000, targetInMonths: 5, deposits: [3000, 3000, 0, 4000, 5000, 4000] },
+  { name: { th: 'เงินสำรองฉุกเฉิน', en: 'Emergency fund', ja: 'もしものための貯金' }, target: 60000, targetInMonths: null, deposits: [2000, 2000, 1000, 2000, 2000, 2000] },
 ];
 
 /** Fills a trial account with half a year of made-up entries and savings, up to today. */

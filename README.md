@@ -2,7 +2,7 @@
 
 **เวอร์ชัน 1.5.0** (26 ธ.ค. 2569) — [ประวัติการแก้ไข](design/budget-app-design.md#ประวัติการแก้ไข)
 
-สร้างตาม [budget-app-design.md](design/budget-app-design.md) — `เงินคงเหลือ = รายรับรวม − รายจ่ายรวม`, ไทย/อังกฤษ, ปี พ.ศ./ค.ศ. ตามภาษา
+สร้างตาม [budget-app-design.md](design/budget-app-design.md) — `เงินคงเหลือ = รายรับรวม − รายจ่ายรวม`, ไทย/อังกฤษ/ญี่ปุ่น, ปี พ.ศ./ค.ศ. ตามภาษา
 
 ## เริ่มใช้งาน (development)
 
@@ -112,11 +112,11 @@ server/src
     reports/   service · routes          สรุป/กราฟ — อ่านผ่าน LedgerService ไม่แตะตาราง entries
   shared/     db (pg | PGlite) · migrate · i18n · errors · validation · events · featureFlags · email · rateLimit · time
   migrations/ index.ts                   ทุก migration มี up/down
-  locales/    th.ts · en.ts              ข้อความ error และอีเมลฝั่งเซิร์ฟเวอร์
+  locales/    th.ts · en.ts · ja.ts              ข้อความ error และอีเมลฝั่งเซิร์ฟเวอร์
 web/src
   lib/format.ts            ฟอร์แมตวันที่ (พ.ศ./ค.ศ.), เงิน, แปลงจำนวนเงิน → สตางค์
   lib/api.ts               เรียก API (+ CSRF header, Accept-Language)
-  locales/th.json, en.json ข้อความทุกข้อความในหน้าจอ
+  locales/th.json, en.json, ja.json ข้อความทุกข้อความในหน้าจอ
   lib/export/              สร้างไฟล์ส่งออก PNG, PDF, Excel ในเบราว์เซอร์
   components/DateField.tsx ช่องเลือกวันที่ที่แสดงปี พ.ศ. แต่ส่งค่า ค.ศ.
   pages/                   Login/Register/Forgot/Reset/Verify, Dashboard, Charts, Settings

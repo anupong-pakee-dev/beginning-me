@@ -1,18 +1,19 @@
 import en, { type Messages } from '../locales/en.js';
+import ja from '../locales/ja.js';
 import th from '../locales/th.js';
 
 /** Adding a language = add a locale file here and to the `users.locale` CHECK constraint. */
-export const LOCALES = ['th', 'en'] as const;
+export const LOCALES = ['th', 'en', 'ja'] as const;
 export type Locale = (typeof LOCALES)[number];
 export const DEFAULT_LOCALE: Locale = 'th';
 
-const catalogs: Record<Locale, Messages> = { th, en };
+const catalogs: Record<Locale, Messages> = { th, en, ja };
 
 export function isLocale(v: unknown): v is Locale {
   return typeof v === 'string' && (LOCALES as readonly string[]).includes(v);
 }
 
-/** Picks th/en from an Accept-Language header; anything else falls back to Thai. */
+/** Picks a supported language from an Accept-Language header; anything else falls back to Thai. */
 export function localeFromHeader(header: string | undefined): Locale {
   if (!header) return DEFAULT_LOCALE;
   const ranked = header

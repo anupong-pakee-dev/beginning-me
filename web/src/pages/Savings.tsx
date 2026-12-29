@@ -9,7 +9,7 @@ import { useLocale } from '../i18n';
 import { api, ApiError, noteUrl, type SavingsDeposit, type SavingsGoal, type SavingsOverview } from '../lib/api';
 import { useCheckNotes, useGoneNotes } from '../lib/liveNotes';
 import { useAuth } from '../auth';
-import { addDays, addMonths, amountToInput, currentMonth, displayYear, formatDate, formatMoney, formatMonthTitle, monthName, parseAmount, todayIso } from '../lib/format';
+import { addDays, addMonths, amountToInput, currentMonth, formatDate, formatMoney, formatMonthTitle, monthName, parseAmount, todayIso, yearFirst, yearOption } from '../lib/format';
 import { monthlyPlan, type MonthlyPlan } from '../lib/savings';
 import { notify } from '../lib/notify';
 import { BusyButton, Loading } from '../components/Loading';
@@ -91,24 +91,29 @@ function MonthField({ id, value, onChange }: { id: string; value: string; onChan
   const years: number[] = [];
   for (let yr = Math.min(y, thisYear); yr <= Math.max(y, thisYear + 30); yr++) years.push(yr);
   const set = (yy: number, mm: number) => onChange(`${yy}-${String(mm).padStart(2, '0')}`);
+  const monthSelect = (
+    <select key="m" id={id} aria-label={t('date.month')} value={m} onChange={(e) => set(y, Number(e.target.value))}>
+      {Array.from({ length: 12 }, (_, i) => (
+        <option key={i} value={i + 1}>
+          {monthName(i, locale)}
+        </option>
+      ))}
+    </select>
+  );
+  const yearSelect = (
+    <select key="y" aria-label={t('date.year')} value={y} onChange={(e) => set(Number(e.target.value), m)}>
+      {years.map((yr) => (
+        <option key={yr} value={yr}>
+          {yearOption(yr, locale)}
+        </option>
+      ))}
+    </select>
+  );
   return (
     <fieldset className="field date-field">
       <legend>{t('savings.targetMonth')}</legend>
-      <div className="date-selects month-selects">
-        <select id={id} aria-label={t('date.month')} value={m} onChange={(e) => set(y, Number(e.target.value))}>
-          {Array.from({ length: 12 }, (_, i) => (
-            <option key={i} value={i + 1}>
-              {monthName(i, locale)}
-            </option>
-          ))}
-        </select>
-        <select aria-label={t('date.year')} value={y} onChange={(e) => set(Number(e.target.value), m)}>
-          {years.map((yr) => (
-            <option key={yr} value={yr}>
-              {displayYear(yr, locale)}
-            </option>
-          ))}
-        </select>
+      <div className={`date-selects month-selects${yearFirst(locale) ? ' year-first' : ''}`}>
+        {yearFirst(locale) ? [yearSelect, monthSelect] : [monthSelect, yearSelect]}
       </div>
     </fieldset>
   );

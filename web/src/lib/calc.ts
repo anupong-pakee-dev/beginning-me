@@ -2,6 +2,8 @@
  * Tiny arithmetic for the amount calculator: + − × ÷ with the usual precedence.
  * No eval: the expression is tokenized and folded by hand.
  */
+import { numberLocale, type Locale } from './format';
+
 export type Op = '+' | '-' | '×' | '÷';
 export const OPS: Op[] = ['+', '-', '×', '÷'];
 
@@ -18,7 +20,7 @@ const round2 = (n: number) => Math.round((n + Math.sign(n) * Number.EPSILON) * 1
  * A trailing operator is ignored, so a half-typed '100+' still shows 100.
  */
 export function evaluate(expr: string): number | null {
-  const s = expr.replace(/[,\s฿]/g, '');
+  const s = expr.normalize('NFKC').replace(/[,\s฿]/g, '');
   if (!s) return null;
   const nums: number[] = [];
   const ops: Op[] = [];
@@ -73,9 +75,9 @@ const MAX_BAHT = 999_999_999.99;
  * Result for the calculator screen: always 2 decimals unless whole (2,000.50, not 2,000.5),
  * and a real minus sign (−30) to match the operator shown in the expression.
  */
-export function formatResult(n: number, locale: 'th' | 'en'): string {
+export function formatResult(n: number, locale: Locale): string {
   const whole = Number.isInteger(n);
-  const s = new Intl.NumberFormat(locale === 'th' ? 'th-TH' : 'en-US', {
+  const s = new Intl.NumberFormat(numberLocale[locale], {
     minimumFractionDigits: whole ? 0 : 2,
     maximumFractionDigits: whole ? 0 : 2,
   }).format(Math.abs(n));

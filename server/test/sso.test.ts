@@ -500,5 +500,6 @@ describe('to-do items and savings goals linked with note_me', () => {
   it('to-do item text shows the month in the person’s calendar and the amount after ฿', () => {
     expect(todoItemText('th', '2026-12', 1000000)).toBe('ออม ธ.ค. 2569 · ฿10,000.00');
     expect(todoItemText('en', '2027-01', 250050)).toBe('Save Jan 2027 · ฿2,500.50');
+    expect(todoItemText('ja', '2027-01', 250050)).toBe('貯金 2027年1月 · ฿2,500.50');
   });
 });

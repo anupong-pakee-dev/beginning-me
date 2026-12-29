@@ -18,8 +18,10 @@
     "label": "Language",
     "th": "ไทย",
     "en": "English",
+    "ja": "日本語",
     "era_th": "BE",
-    "era_en": "CE"
+    "era_en": "CE",
+    "era_ja": "CE"
   },
   "common": {
     "loading": "Loading…",

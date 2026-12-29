@@ -131,6 +131,8 @@
 }
 
 * { box-sizing: border-box; }
+/* Japanese: its own fonts first, and lines that break between phrases where the browser can */
+:root:lang(ja) { font-family: 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Yu Gothic UI', 'Noto Sans JP', 'Meiryo', 'IBM Plex Sans Thai', 'Noto Sans Thai', 'Leelawadee UI', system-ui, -apple-system, 'Segoe UI', sans-serif; line-break: strict; word-break: auto-phrase; }
 /* dvh like the pages inside: with vh, phones whose browser bars are showing get an empty strip below */
 body { margin: 0; min-height: 100vh; min-height: 100dvh; }
 h1 { font-size: 1.6rem; margin: 0; line-height: 1.25; }
@@ -188,6 +190,7 @@ input[aria-invalid='true'] { border-color: var(--neg); }
 .narrow { max-width: 420px; }
 
 /* segmented control (pill track) */
+.nowrap { white-space: nowrap; }
 .segmented { display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; padding: 4px; border-radius: 14px; background: var(--seg); }
 .segmented .seg {
   position: relative; font: inherit; font-weight: 500; border: 0; margin: 0; background: transparent; padding: 0.4rem 1rem;
@@ -636,6 +639,8 @@ td.negative { color: var(--neg); font-weight: 600; }
 
 /* ── savings ─────────────────────────── */
 .month-selects { grid-template-columns: 1.6fr 1fr; }
+.date-selects.year-first { grid-template-columns: 1.3fr 1fr 1fr; }
+.month-selects.year-first { grid-template-columns: 1fr 1fr; }
 .check-row { display: flex; align-items: center; gap: 0.6rem; margin: 0.25rem 0 0.75rem; font-weight: 500; cursor: pointer; }
 .check-row input { width: 20px; height: 20px; min-height: 0; margin: 0; accent-color: var(--accent); }
 .plan-preview { margin: 0 0 0.75rem; padding: 0.6rem 0.8rem; border-radius: 12px; background: var(--accent-soft); }
@@ -783,8 +788,13 @@ td.negative { color: var(--neg); font-weight: 600; }
   .keypad { gap: 5px; }
   .keypad button { min-height: 40px; }
 }
-/* small phones: both language buttons are in Settings too */
-@media (max-width: 359px) { .mobile-top .lang-switch { display: none; } }
+/* small phones: the language buttons are in Settings too */
+@media (max-width: 379px) {
+  .mobile-top .lang-switch { display: none; }
+  .auth-top { gap: 0.5rem; }
+  .auth-top .lang-switch button { padding: 0 0.5rem; }
+}
+@media (max-width: 339px) { .auth-top .brand { font-size: 0; gap: 0; padding-right: 6px; } } /* name stays for screen readers */
 @media (max-width: 419px) { .mobile-top:has(.top-notes) .lang-switch { display: none; } }
 
 /* ── tablet: phone layout with room to spread out ── */
@@ -808,7 +818,8 @@ td.negative { color: var(--neg); font-weight: 600; }
   .side-nav { width: 100%; }
   .side-nav a { flex-direction: column; justify-content: center; gap: 4px; min-height: 58px; padding: 0.4rem 0.25rem; font-size: 0.78rem; text-align: center; line-height: 1.25; }
   .sidebar-foot .row { flex-direction: column; }
-  .sidebar-foot .lang-switch button { min-width: 34px; padding-inline: 0.3rem; }
+  .sidebar-foot .lang-switch { flex-direction: column; border-radius: 19px; }
+  .sidebar-foot .lang-switch button { min-width: 44px; }
   .sidebar-foot .btn { font-size: 0.78rem; padding: 0.3rem 0.4rem; }
   .container { padding: 1.25rem 1.5rem 2rem; }
   .site-footer-app { padding-inline: 1.5rem; }

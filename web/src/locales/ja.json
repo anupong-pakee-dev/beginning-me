@@ -1,0 +1,530 @@
+{
+  "app": {
+    "title": "わたしの家計簿"
+  },
+  "nav": {
+    "dashboard": "ホーム",
+    "charts": "グラフ",
+    "settings": "設定",
+    "logout": "ログアウト",
+    "main": "メインメニュー",
+    "sakura": "さくら",
+    "savings": "貯金",
+    "notes": "メモ",
+    "notesTitle": "メモアプリ note_me へ（同じアカウント）",
+    "add": "追加"
+  },
+  "lang": {
+    "label": "言語",
+    "th": "ไทย",
+    "en": "English",
+    "ja": "日本語",
+    "era_th": "仏暦",
+    "era_en": "西暦",
+    "era_ja": "西暦"
+  },
+  "common": {
+    "loading": "読み込み中…",
+    "retry": "もう一度試す",
+    "save": "保存",
+    "cancel": "キャンセル",
+    "close": "閉じる",
+    "saving": "保存中…"
+  },
+  "confirm": {
+    "deleteEntry": "この記録を削除しますか？",
+    "deleteDeposit": "この貯金を削除しますか？",
+    "deleteGoal": "この目標を削除しますか？",
+    "makeTodo": "note_me にToDoリストを作りますか？",
+    "makeTodoYes": "ToDoを作る"
+  },
+  "auth": {
+    "email": "メールアドレス",
+    "password": "パスワード",
+    "passwordHint": "8文字以上",
+    "login": {
+      "title": "ログイン",
+      "submit": "ログイン",
+      "noAccount": "アカウントをお持ちでないですか？",
+      "toRegister": "新規登録",
+      "forgot": "パスワードを忘れた場合",
+      "welcome": "おかえりなさい",
+      "subtitle": "ログインして収入と支出を確認しましょう"
+    },
+    "register": {
+      "title": "新規登録",
+      "submit": "登録する",
+      "haveAccount": "すでにアカウントをお持ちですか？",
+      "toLogin": "ログイン",
+      "subtitle": "お金の記録を始めて、最初のさくらを育てましょう",
+      "confirm": "パスワード（確認）",
+      "match": "パスワードが一致しました",
+      "mustMatch": "同じパスワードをもう一度入力してください",
+      "verifyNote": "あとでパスワードを再設定できるように、このメールアドレスに確認リンクを送ります。",
+      "noRecovery": "パスワードは大切に保管してください。今はまだメールで再設定できません。"
+    },
+    "forgot": {
+      "title": "パスワードを忘れた場合",
+      "intro": "確認済みのメールアドレスを入力してください。新しいパスワードを設定するリンクを送ります。",
+      "submit": "リンクを送る",
+      "sent": "登録・確認済みのメールアドレスであれば、数分以内にリンクが届きます。有効期限は30分です。",
+      "back": "ログインに戻る"
+    },
+    "reset": {
+      "title": "新しいパスワードの設定",
+      "newPassword": "新しいパスワード",
+      "submit": "パスワードを設定する",
+      "done": "パスワードを再設定しました。新しいパスワードでログインしてください。",
+      "missingToken": "リンクが不完全です。メールのリンクをもう一度開いてください。"
+    },
+    "verify": {
+      "title": "メールアドレスの確認",
+      "verifying": "メールアドレスを確認しています…",
+      "success": "メールアドレスを確認しました。",
+      "continue": "続ける"
+    },
+    "tagline": "今月あといくら？\n書けばすぐわかる",
+    "taglineSub": "入ったお金と使ったお金を書くだけ。たくさん残るほど、さくらもたくさん咲きます。",
+    "showPassword": "パスワードを表示",
+    "hidePassword": "パスワードを隠す",
+    "features": "このアプリでできること",
+    "sso": {
+      "subtitle": "note_me と同じメールアドレスとパスワードを使います",
+      "error": "note_me でのログインに失敗しました。もう一度お試しください。"
+    }
+  },
+  "demo": {
+    "label": "お試し",
+    "trialNotice": "これはお試し用のサンプルデータです。このアカウントは7日間使えますが、データは残りません。",
+    "toRegister": "アカウントを登録する",
+    "start": "サンプルデータで試す",
+    "starting": "サンプルデータを準備中…",
+    "startHint": "登録は不要です。まずは気軽にお試しください。",
+    "or": "まだ迷っていますか？"
+  },
+  "banner": {
+    "unverified": "メールアドレスが未確認です。確認するまで、忘れたパスワードを再設定できません。",
+    "resend": "確認メールを再送する",
+    "resent": "確認メールを送りました。受信トレイをご確認ください。"
+  },
+  "dashboard": {
+    "prevMonth": "前の月",
+    "nextMonth": "次の月",
+    "income": "収入",
+    "expense": "支出",
+    "balance": "残高",
+    "negative": "マイナス",
+    "emptyIncome": "今月の収入はまだありません",
+    "emptyExpense": "今月の支出はまだありません",
+    "edit": "編集",
+    "delete": "削除",
+    "confirmDelete": "「{{name}}」を今月の記録から削除します。",
+    "count_other": "{{count}}件",
+    "thisMonth": "今月に戻る",
+    "monthNav": "月を選ぶ",
+    "filter": "記録の種類",
+    "all": "すべて",
+    "emptyAll": "今月の記録はまだありません",
+    "noteLabel": "「{{name}}」のメモを開く",
+    "undo": "元に戻す",
+    "availableNow": "今月あと使えるお金",
+    "overspent": "収入より使いすぎた金額",
+    "perDay_other": "月末まであと{{count}}日、1日 {{amount}} 使えます",
+    "spentPct": "収入の{{pct}}%を使いました",
+    "filterHint": "収入か支出を押すと、その記録だけを表示します",
+    "listAll": "今月の記録",
+    "listOf": "{{month}}の記録",
+    "onlyIncome": "収入のみ",
+    "onlyExpense": "支出のみ",
+    "showAll": "すべて表示",
+    "tapHint": "記録を押すと編集・削除できます",
+    "more": "コピー・書き出し・並べ替え",
+    "daySpent": "支出 {{amount}}",
+    "dayGot": "収入 {{amount}}"
+  },
+  "entry": {
+    "addTitle": "記録を追加",
+    "editTitle": "記録を編集",
+    "type": "種類",
+    "name": "内容",
+    "namePlaceholder": "例：ランチ、家賃",
+    "amount": "金額（バーツ）",
+    "amountPlaceholder": "例：1500 または 1,500.50",
+    "date": "日付",
+    "today": "今日",
+    "yesterday": "昨日",
+    "quickDate": "日付をすばやく選ぶ",
+    "quickAdd": "かんたん追加",
+    "quickAddHint": "Enterキーで保存します。続けて次の記録を入力できます。",
+    "attachNote": "note_me のメモを付ける",
+    "noteBody": "メモの内容（任意）",
+    "noteBodyPlaceholder": "例：お店、保証、買った理由",
+    "noteHint": "メモの題名はこの記録の内容になります。続きは note_me で開いて書けます",
+    "openNote": "note_me でメモを開く",
+    "frequent": "よく使う",
+    "frequentHint": "よく使う記録：押すとまた記録できます",
+    "otherDate": "ほかの日",
+    "saveAmount": "{{amount}} を保存",
+    "saveEdit": "変更を保存",
+    "needAmount": "先に金額を入力",
+    "needName": "内容を選ぶか入力",
+    "keypad": "数字キー"
+  },
+  "calc": {
+    "title": "電卓",
+    "open": "電卓",
+    "use": "この金額を使う",
+    "clear": "クリア",
+    "backspace": "1文字消す",
+    "plus": "足す",
+    "minus": "引く",
+    "multiply": "掛ける",
+    "divide": "割る",
+    "equals": "イコール",
+    "decimal": "小数点",
+    "reason": {
+      "notPositive": "0より大きい金額にしてください",
+      "tooLarge": "上限の ฿999,999,999.99 を超えています",
+      "divZero": "0で割ることはできません"
+    }
+  },
+  "date": {
+    "day": "日",
+    "month": "月",
+    "year": "年"
+  },
+  "charts": {
+    "title": "月ごとの収入と支出",
+    "range": "期間",
+    "last6": "6か月",
+    "last12": "12か月",
+    "tapHint": "線の上の点を押すか、カーソルを合わせると、その月の金額が見られます",
+    "selected": "{{month}}",
+    "table": "データ表",
+    "month": "月",
+    "totalIncome": "直近{{n}}か月の収入",
+    "totalExpense": "直近{{n}}か月の支出",
+    "negativeMonths": "赤字の月",
+    "monthsCount_other": "{{count}}か月"
+  },
+  "settings": {
+    "title": "設定",
+    "language": "言語",
+    "emailStatus": "メールアドレスの状態",
+    "verified": "確認済み",
+    "notVerified": "未確認",
+    "changePassword": "パスワードの変更",
+    "currentPassword": "現在のパスワード",
+    "newPassword": "新しいパスワード",
+    "passwordChanged": "パスワードを変更しました。ほかの端末はログアウトされました。",
+    "account": "アカウント",
+    "subtitle": "アカウント・表示・セキュリティ",
+    "memberSince": "{{date}}から利用",
+    "notVerifiedLong": "メールアドレスが未確認です。「パスワードを忘れた場合」を使えるように確認してください。",
+    "appearance": "言語と表示",
+    "theme": "テーマ",
+    "confirmPassword": "新しいパスワード（確認）",
+    "mismatch": "新しいパスワードが一致しません",
+    "savePassword": "新しいパスワードを保存",
+    "logoutHint": "この端末からログアウトします。データは保存されたままです。",
+    "ssoTitle": "アカウントとパスワード",
+    "ssoBody": "このアカウントは note_me と共通です。パスワードやメールアドレスの変更、ログイン中の端末の確認は note_me でできます。",
+    "ssoOpen": "note_me でアカウントを管理"
+  },
+  "error": {
+    "VALIDATION_FAILED": "入力内容に誤りがあります。確認してもう一度お試しください。",
+    "AUTH_INVALID_CREDENTIALS": "メールアドレスまたはパスワードが違います。",
+    "AUTH_UNAUTHENTICATED": "ログインしてください。",
+    "AUTH_EMAIL_TAKEN": "このメールアドレスはすでに登録されています。",
+    "AUTH_TOKEN_INVALID": "このリンクは無効か、期限切れか、すでに使用されています。",
+    "AUTH_ALREADY_VERIFIED": "このメールアドレスは確認済みです。",
+    "AUTH_WRONG_PASSWORD": "現在のパスワードが違います。",
+    "CSRF_INVALID": "無効なリクエストです。ページを再読み込みして、もう一度お試しください。",
+    "RATE_LIMITED": "試行回数が多すぎます。少し待ってからもう一度お試しください。",
+    "NOT_FOUND": "見つかりませんでした。",
+    "INTERNAL": "エラーが発生しました。もう一度お試しください。",
+    "NETWORK": "サーバーに接続できません。通信環境をご確認ください。"
+  },
+  "field": {
+    "FIELD_REQUIRED": "入力してください。",
+    "FIELD_TOO_LONG": "{{max}}文字以内で入力してください。",
+    "FIELD_EMAIL": "メールアドレスの形式が正しくありません。",
+    "FIELD_PASSWORD_MIN": "パスワードは{{min}}文字以上にしてください。",
+    "FIELD_AMOUNT_RANGE": "金額は0より大きく、฿999,999,999.99以下にしてください。",
+    "FIELD_AMOUNT_FORMAT": "0より大きく ฿999,999,999.99 以下の数字を、小数点以下2桁までで入力してください。",
+    "FIELD_DATE": "日付が正しくありません。",
+    "FIELD_MONTH": "月が正しくありません。",
+    "FIELD_TYPE": "種類は収入か支出を選んでください。",
+    "FIELD_LOCALE": "対応していない言語です。",
+    "FIELD_INVALID": "値が正しくありません。"
+  },
+  "sakura": {
+    "title": "わたしのさくら",
+    "kept": "貯蓄 {{pct}}%",
+    "history": "直近6か月のさくら",
+    "howItWorks": "収入が多く残るほど、さくらが咲きます。90%残れば満開で、残りが減るにつれて花も少なくなります。何も残らないと、花びらも葉も散ってしまいます。",
+    "sceneLabel": "{{month}}のさくら：{{stage}}",
+    "stage": {
+      "empty": "つぼみ待ち",
+      "full": "満開",
+      "bloom": "開花中",
+      "fall": "散り始め",
+      "bare": "散った木"
+    },
+    "text": {
+      "empty": "今月の記録はまだありません。収入と支出を記録すると、つぼみが付き始めます。",
+      "full": "収入をしっかり残せたので、さくらは満開です。この調子で続けましょう！",
+      "bloom": "満開まで半分を超えました。使うお金を減らすほど、もっと咲きます。",
+      "fall": "支出が増えて、花びらが散り始めました。減らせるものがないか見てみましょう。",
+      "bare": "収入が残っていないので、花びらはほとんど散りました。来月からまた始めましょう。"
+    },
+    "treeKind": "さくらを選ぶ",
+    "tree": {
+      "ledger": "収入と支出",
+      "savings": "貯金"
+    },
+    "savings": {
+      "allGoals": "すべての目標",
+      "pickGoal": "目標ごとのさくら",
+      "saved": "貯めた金額",
+      "target": "目標金額",
+      "progress": "目標の{{pct}}%",
+      "sceneLabel": "「{{name}}」の貯金のさくら：{{stage}}",
+      "noGoals": "貯金の目標はまだありません。最初の目標を作ると、貯めるたびにこのさくらが育ちます。",
+      "howItWorks": "このさくらは貯金だけで育ちます。目標に近づくほど花が咲き、達成すると満開になります。",
+      "stage": {
+        "empty": "つぼみ待ち",
+        "budding": "つぼみ",
+        "blooming": "開花中",
+        "reached": "満開・目標達成"
+      },
+      "text": {
+        "empty": "この目標の貯金はまだありません。一度貯めると、つぼみが付き始めます。",
+        "budding": "貯金が始まり、最初の花が咲きました。少しずつ続けましょう。",
+        "blooming": "半分を超えて、木の半分以上に花が咲きました。あと少しです。",
+        "reached": "目標を達成して、さくらは満開です。おめでとうございます！"
+      }
+    }
+  },
+  "theme": {
+    "light": "朝",
+    "dark": "ダーク",
+    "auto": "時間に合わせる",
+    "lightHint": "一日中明るい画面",
+    "darkHint": "夜でも目にやさしい",
+    "autoHint": "6:00〜18:00は明るく、その後は暗く"
+  },
+  "savings": {
+    "title": "貯金",
+    "newGoal": "新しい目標",
+    "editGoal": "目標を編集",
+    "goalName": "目標の名前",
+    "goalNamePlaceholder": "例：日本旅行、もしものための貯金",
+    "target": "目標金額（バーツ）",
+    "deposit": "貯金する",
+    "depositTo": "「{{name}}」に貯金",
+    "editDeposit": "貯金額を編集",
+    "history": "履歴",
+    "historyOf": "「{{name}}」の貯金履歴",
+    "savedOf": "{{target}} のうち {{saved}} 貯まりました",
+    "noDeposits": "この目標の貯金はまだありません。",
+    "remaining": "あと {{amount}}",
+    "reached": "目標達成",
+    "totalSaved": "貯金の合計",
+    "totalTarget": "目標の合計",
+    "ofTarget": "目標全体の{{pct}}%",
+    "goalCount_other": "目標 {{count}}件",
+    "empty": "貯金の目標はまだありません。名前と金額を決めて、貯金を始めましょう。",
+    "progressOf": "「{{name}}」の進み具合",
+    "editGoalLabel": "目標「{{name}}」を編集",
+    "deleteGoalLabel": "目標「{{name}}」を削除",
+    "editDepositLabel": "{{amount}} の貯金を編集",
+    "deleteDepositLabel": "{{amount}} の貯金を削除",
+    "confirmDeleteGoal": "「{{name}}」とその貯金履歴をすべて削除します。元に戻せません。",
+    "confirmDeleteDeposit": "{{amount}} の貯金を削除します。元に戻せません。",
+    "separateNote": "貯金は収入・支出とは別に管理され、毎月の残高には影響しません。",
+    "seeTree": "貯金のさくらを見る",
+    "setMonth": "達成したい月を決める（毎月の貯金額を計算します）",
+    "targetMonth": "達成したい月",
+    "planPerMonth": "毎月 {{amount}} 貯金",
+    "planMonths_other": "・あと{{count}}か月（{{month}}まで）",
+    "planOverdue": "{{month}}を過ぎました。あと {{amount}} です",
+    "planNeedTarget": "目標金額を入力すると、毎月の貯金額がわかります。",
+    "planReached": "目標は達成済みです。これ以上貯める必要はありません。",
+    "planAllGoals": "すべての目標の合計：毎月 {{amount}} 貯金",
+    "perMonthTotal": "毎月の貯金額",
+    "perMonthNote": "達成したい月を決めた目標の合計",
+    "perMonthNone": "目標に月を設定すると計算できます",
+    "makeTodo": "note_me に毎月のToDoリストを作る",
+    "openTodo": "note_me で毎月のToDoリストを開く",
+    "confirmTodo": "「貯金: {{name}}」を{{count}}項目で作ります（毎月 {{amount}}）\n\nnote_me で項目にチェックを付けると、目標に入れる前に毎回確認します。",
+    "depositNote": "この貯金の元になったメモを開く"
+  },
+  "footer": {
+    "rights": "All rights reserved",
+    "label": "フッターのリンク",
+    "privacy": "プライバシーポリシー",
+    "contact": "お問い合わせ"
+  },
+  "privacy": {
+    "title": "プライバシーポリシー",
+    "updated": "最終更新日：{{date}}",
+    "back": "設定に戻る",
+    "backLogin": "ログインに戻る",
+    "intro": "「わたしの家計簿」は {{owner}} が開発しています。このページでは、アプリが保存するデータとその目的、ご自身のデータの管理方法を説明します。",
+    "sections": [
+      {
+        "title": "保存するデータ",
+        "items": [
+          "メールアドレス（ログイン用のアカウント名として使います）",
+          "パスワード（元に戻せない argon2id ハッシュとしてのみ保存します）",
+          "収入と支出の記録（内容・金額・日付）",
+          "貯金の目標と貯金の記録",
+          "選んだ言語",
+          "ログインの記録（ログインした日時と、ブラウザや端末の種類）"
+        ]
+      },
+      {
+        "title": "データの使い道",
+        "items": [
+          "ご自身の記録から、集計・グラフ・さくらを表示するため",
+          {
+            "off": "ご希望に応じて、メールアドレスの確認やパスワード再設定のリンクを送るため"
+          },
+          "ログインの試行回数を制限するなど、不正な利用を防ぐため",
+          "このアプリに広告はなく、外部の追跡・分析ツールも使っていません"
+        ]
+      },
+      {
+        "title": "Cookieと端末内の保存",
+        "items": [
+          "セッションCookieでログイン状態を保ちます。ログアウトするか期限が切れると終了します",
+          "クロスサイトリクエストフォージェリ（CSRF）対策のCookieで、リクエストを保護します",
+          "テーマの設定（朝・ダーク・時間に合わせる）は、お使いのブラウザにのみ保存されます"
+        ]
+      },
+      {
+        "title": "データの共有",
+        "items": [
+          {
+            "off": "確認メールやパスワード再設定メールは、メール配信サービスを通じて送ることがあります。その場合に渡すのは、宛先とメールの内容だけです"
+          },
+          "お金に関するデータを、ほかの誰かと共有することはありません"
+        ]
+      },
+      {
+        "title": "ご自身でできること",
+        "items": [
+          "記録と貯金の確認・編集・削除は、アプリ内でいつでもできます",
+          "パスワードは設定から変更できます",
+          "アカウントとすべてのデータの削除を、開発者に依頼できます"
+        ]
+      }
+    ],
+    "notYet": "（まだ使えません。現在、このアプリはメールを送信していません）",
+    "contactTitle": "お問い合わせ",
+    "contactText": "ご質問やアカウントの削除は、こちらへご連絡ください：",
+    "contactNone": "ご質問やアカウントの削除は、開発者の {{owner}} までご連絡ください。"
+  },
+  "notice": {
+    "kind": {
+      "success": "完了",
+      "error": "エラー",
+      "warning": "ご注意",
+      "info": "お知らせ"
+    },
+    "close": "お知らせを閉じる",
+    "open": "開く",
+    "offlineTitle": "オフラインです",
+    "offline": "インターネットに接続していません。接続が戻るまで保存できません。",
+    "online": "オンラインに戻りました",
+    "entryAdded": "「{{name}}」を保存しました",
+    "entryUpdated": "「{{name}}」を更新しました",
+    "entryDeleted": "「{{name}}」を削除しました",
+    "withNote": "note_me のメモと一緒に保存しました",
+    "deleteFailed": "削除できませんでした",
+    "goalAdded": "目標「{{name}}」を作りました",
+    "goalUpdated": "目標「{{name}}」を更新しました",
+    "goalDeleted": "目標「{{name}}」を削除しました",
+    "depositAdded": "「{{name}}」に {{amount}} 貯金しました",
+    "depositUpdated": "貯金額を {{amount}} に変更しました",
+    "depositDeleted": "{{amount}} の貯金を削除しました",
+    "todoMade": "note_me に「{{name}}」の毎月のToDoリストを作りました",
+    "entryRestored": "「{{name}}」を元に戻しました",
+    "restoreFailed": "元に戻せませんでした",
+    "arrangeFailed": "並び順を保存できませんでした",
+    "goalRestored": "「{{name}}」を元に戻しました"
+  },
+  "notFound": {
+    "title": "ページが見つかりません",
+    "body": "お探しのページは、さくらの花びらのように風に乗って飛んでいったのかもしれません。ホームからもう一度始めましょう。",
+    "address": "開いたアドレス",
+    "home": "ホームに戻る",
+    "back": "前のページへ"
+  },
+  "export": {
+    "open": "書き出し",
+    "title": "収入と支出の書き出し",
+    "format": "ファイルの種類",
+    "image": "画像",
+    "xlsx": "Excel",
+    "pdf": "PDF",
+    "period": "期間",
+    "custom": "期間を指定",
+    "from": "開始日",
+    "to": "終了日",
+    "content": "含める内容",
+    "withNames": "内容＋金額",
+    "amountsOnly": "金額のみ",
+    "summaryOnly": "合計のみ",
+    "preview": "プレビュー",
+    "submit": "ダウンロード",
+    "working": "ファイルを作成中…",
+    "empty": "この期間と種類の記録はありません",
+    "rangeOrder": "終了日は開始日以降にしてください",
+    "rangeLong": "期間は1年（{{max}}日）以内にしてください",
+    "manyImages": "記録が多いため、画像は{{n}}枚になります",
+    "done": "{{name}} をダウンロードしました",
+    "failed": "ファイルを作成できませんでした",
+    "reportTitle": "収入と支出",
+    "date": "日付",
+    "name": "内容",
+    "total": "合計",
+    "baht": "バーツ",
+    "totals": "合計と残高",
+    "totalsMonthly": "月ごと",
+    "totalsAll": "期間全体",
+    "monthlyTitle": "月ごとのまとめ"
+  },
+  "copy": {
+    "open": "先月からコピー",
+    "title": "{{from}}の記録をコピー",
+    "intro": "{{to}}に追加する記録を選んでください。日にちはそのまま引き継がれ、元の記録とメモは変わりません。",
+    "selectAll": "すべて選択",
+    "selectNone": "選択を解除",
+    "has": "追加済み",
+    "hasHint": "同じ内容の記録がこの月にある場合は、選択されていません",
+    "selected": "{{total}}件中{{n}}件を選択",
+    "empty": "{{from}}の記録はありません",
+    "emptyIncome": "{{from}}の収入はありません",
+    "emptyExpense": "{{from}}の支出はありません",
+    "submit": "コピー（{{n}}）",
+    "working": "コピー中…",
+    "done": "{{to}}に{{n}}件コピーしました"
+  },
+  "arrange": {
+    "hint": "ドラッグで同じ日の中を並べ替え、画面の下まで運ぶと削除します",
+    "handle": "「{{name}}」を並べ替え：ドラッグするか、上下の矢印キーを押します。Deleteキーで削除します",
+    "byDate": "並び順を戻す",
+    "bin": "ここにドラッグして削除",
+    "release": "離すと削除します",
+    "moved": "「{{name}}」を{{total}}件中{{n}}番目に移動しました",
+    "grip": "ドラッグで並べ替え、画面の下まで運ぶと削除します",
+    "hintGoals": "ドラッグで目標を並べ替え、画面の下まで運ぶと削除します"
+  },
+  "crash": {
+    "title": "このページを開けませんでした",
+    "body": "新しいバージョンが出たか、通信に問題がある可能性があります。保存したデータは無事です。ページをもう一度読み込んでください。",
+    "reload": "ページを再読み込み"
+  }
+}

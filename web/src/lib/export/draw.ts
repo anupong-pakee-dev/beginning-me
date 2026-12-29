@@ -13,11 +13,9 @@ const LINE = 21;
 const PAD = 7;
 const FOOT = 48;
 const AMOUNT_W = 160;
-const DATE_W = 120;
+const FONT_JA = "'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Yu Gothic UI', 'Noto Sans JP', 'Meiryo', ";
 const FONT = "'IBM Plex Sans Thai', 'Noto Sans Thai', 'Leelawadee UI', 'Sarabun', system-ui, -apple-system, 'Segoe UI', sans-serif";
 const C = { ink: '#2a1720', muted: '#765c69', accent: '#be185d', line: '#f2dde6', zebra: '#fff7fa', head: '#fcd5e4', total: '#fdf0f5', income: '#1d4ed8', expense: '#c2410c', neg: '#b91c1c' };
-
-const font = (size: number, weight = 400) => `${weight} ${size}px ${FONT}`;
 
 function wrap(ctx: CanvasRenderingContext2D, text: string, width: number): string[] {
   if (ctx.measureText(text).width <= width) return [text];
@@ -46,6 +44,8 @@ type Item =
 
 /** Lays the report out into pages. `draw(i, scale)` renders one of them. */
 export function layoutReport(r: Report, kind: 'image' | 'a4') {
+  const font = (size: number, weight = 400) => `${weight} ${size}px ${r.locale === 'ja' ? FONT_JA : ''}${FONT}`;
+  const DATE_W = r.locale === 'ja' ? 150 : 120; // '2026年12月31日' is wider
   const maxH = kind === 'a4' ? A4_H : IMAGE_H;
   const measure = document.createElement('canvas').getContext('2d')!;
   const nameW = W - 2 * M - DATE_W - AMOUNT_W * r.amounts.length - 12;

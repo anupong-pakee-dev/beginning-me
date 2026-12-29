@@ -7,16 +7,20 @@ import type { SavingsService } from './service.js';
 import { assertReplaceable, type NotesGateway } from '../ledger/routes.js';
 import type { Locale } from '../../shared/i18n.js';
 
+const DATE_LOCALE: Record<Locale, string> = { th: 'th-TH-u-ca-buddhist', en: 'en-GB', ja: 'ja-JP' };
+const SAVE_WORD: Record<Locale, string> = { th: 'ออม', en: 'Save', ja: '貯金' };
+const TITLE_WORD: Record<Locale, string> = { th: 'ออม', en: 'Savings', ja: '貯金' };
+
 /** "ออม ธ.ค. 2569 · ฿10,000.00" — the month in the person's calendar, the amount with its ฿ sign first. */
 export function todoItemText(locale: Locale, month: string, amount: number): string {
   const [y, m] = month.split('-').map(Number);
-  const when = new Intl.DateTimeFormat(locale === 'th' ? 'th-TH-u-ca-buddhist' : 'en-GB', {
+  const when = new Intl.DateTimeFormat(DATE_LOCALE[locale], {
     month: 'short',
     year: 'numeric',
     timeZone: 'UTC',
   }).format(new Date(Date.UTC(y, m - 1, 1)));
   const baht = `฿${(amount / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-  return locale === 'th' ? `ออม ${when} · ${baht}` : `Save ${when} · ${baht}`;
+  return `${SAVE_WORD[locale]} ${when} · ${baht}`;
 }
 
 function idParam(params: unknown): string {
@@ -36,7 +40,7 @@ export function savingsRoutes(deps: { savings: SavingsService; notes?: NotesGate
       const { goal, months } = await savings.todoPlan(user.id, id);
       await assertReplaceable(notes, req.ssoSessionId, goal.noteId);
       const noteId = await notes.create(req.ssoSessionId, {
-        title: user.locale === 'th' ? `ออม: ${goal.name}` : `Savings: ${goal.name}`,
+        title: `${TITLE_WORD[user.locale]}: ${goal.name}`,
         body: '',
         items: months.map((m) => todoItemText(user.locale, m.month, m.amount)),
       });

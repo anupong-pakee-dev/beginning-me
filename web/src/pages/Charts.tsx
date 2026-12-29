@@ -4,7 +4,7 @@ import { Area, AreaChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Too
 import { Alert, useErrorText } from '../components/common';
 import { useLocale } from '../i18n';
 import { api, type MonthSummary } from '../lib/api';
-import { formatMoney, formatMonthAxis, formatMonthTitle, type Locale } from '../lib/format';
+import { formatMoney, formatMonthAxis, formatMonthTitle, numberLocale, type Locale } from '../lib/format';
 import { Loading } from '../components/Loading';
 
 // Categorical slots 1 & 2 (blue / orange) stay fixed in both themes.
@@ -12,7 +12,7 @@ const INCOME_COLOR = 'var(--inc-line)';
 const EXPENSE_COLOR = 'var(--exp-line)';
 
 function compactBaht(satang: number, locale: Locale) {
-  return new Intl.NumberFormat(locale === 'th' ? 'th-TH' : 'en-US', {
+  return new Intl.NumberFormat(numberLocale[locale], {
     notation: 'compact',
     maximumFractionDigits: 1,
   }).format(satang / 100);
